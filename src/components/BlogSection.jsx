@@ -1,0 +1,79 @@
+import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { blogData } from '../data/blogData';
+
+const smooth = { type: 'spring', stiffness: 50, damping: 18 };
+
+export default function BlogSection() {
+  return (
+    <section id="blog" className="py-16 sm:py-20 lg:py-28 bg-white relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={smooth}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="text-accent font-alt font-medium uppercase tracking-[0.2em] text-xs sm:text-sm">
+            Wellness Insights
+          </span>
+          <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl text-charcoal font-bold mt-2.5">
+            Latest from <span className="text-primary">Our Blog</span>
+          </h2>
+          <div className="section-divider mx-auto mt-4" />
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {blogData.map((post, i) => (
+            <motion.article
+              key={post.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ ...smooth, delay: i * 0.1 }}
+              className="group cursor-pointer"
+            >
+              {/* Image Link */}
+              <Link to={`/blog/${post.id}`} className="block relative overflow-hidden rounded-2xl aspect-[4/3] mb-5">
+                <img
+                  src={post.image}
+                  alt={post.title}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/40 to-transparent" />
+              </Link>
+              
+              {/* Date & Author */}
+              <div className="flex items-center gap-3 text-xs text-charcoal-light mb-3">
+                <span>{post.date}</span>
+                <span className="w-1 h-1 rounded-full bg-accent" />
+                <span>By {post.author}</span>
+              </div>
+              
+              {/* Title Link */}
+              <h3 className="font-heading text-xl font-bold text-charcoal mb-3 group-hover:text-primary transition-colors duration-300">
+                <Link to={`/blog/${post.id}`}>
+                  {post.title}
+                </Link>
+              </h3>
+              
+              {/* Excerpt */}
+              <p className="text-charcoal-light text-sm leading-relaxed mb-4">
+                {post.excerpt}
+              </p>
+              
+              {/* Read More Link */}
+              <Link 
+                to={`/blog/${post.id}`}
+                className="text-accent text-sm font-semibold flex items-center gap-1 group-hover:gap-2 transition-all duration-300"
+              >
+                Read More <span className="text-lg">→</span>
+              </Link>
+            </motion.article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

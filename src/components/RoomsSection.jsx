@@ -1,45 +1,14 @@
 import { motion } from 'framer-motion';
 import { HiOutlineClock, HiOutlineLocationMarker, HiOutlineArrowRight } from 'react-icons/hi';
-import destBali from '../assets/dest-bali.png';
-import destRishikesh from '../assets/dest-rishikesh.png';
-import destSwiss from '../assets/dest-swiss.png';
-
-const destinations = [
-  {
-    img: destBali,
-    name: 'Bali Yoga Retreat',
-    location: 'Ubud, Bali',
-    duration: '7 Days',
-    price: '₹45,000',
-    desc: 'Immerse yourself in Balinese spirituality with daily yoga, temple visits, rice terrace walks, and traditional healing ceremonies.',
-    tag: 'Most Popular',
-  },
-  {
-    img: destRishikesh,
-    name: 'Rishikesh Awakening',
-    location: 'Rishikesh, India',
-    duration: '10 Days',
-    price: '₹28,000',
-    desc: 'The yoga capital of the world — practice on the banks of the Ganges, explore ashrams, and find your spiritual center.',
-    tag: 'Best Value',
-  },
-  {
-    img: destSwiss,
-    name: 'Alpine Meditation',
-    location: 'Swiss Alps',
-    duration: '5 Days',
-    price: '₹72,000',
-    desc: 'Meditate among snow-capped peaks with crystal clear mountain air, guided hikes, and luxurious wellness spa sessions.',
-    tag: 'Premium',
-  },
-];
+import { useAppContext } from '../context/AppContext';
 
 const smooth = { type: 'spring', stiffness: 60, damping: 18 };
 
 export default function RoomsSection() {
+  const { destinations, resolveImage } = useAppContext();
   return (
     <section id="destinations" className="py-16 sm:py-20 lg:py-24 bg-ivory relative overflow-hidden">
-      <div className="absolute top-1/2 left-0 w-48 sm:w-64 h-48 sm:h-64 bg-sage/[0.04] rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute top-1/2 left-0 w-48 sm:w-64 h-48 sm:h-64 bg-sage/4 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
@@ -74,12 +43,12 @@ export default function RoomsSection() {
               {/* Image Section */}
               <div className="relative h-56 sm:h-64 overflow-hidden">
                 <img
-                  src={dest.img}
+                  src={resolveImage(dest.img)}
                   alt={dest.name}
                   className="w-full h-full object-cover transition-transform duration-1200 ease-[cubic-bezier(0.25,1,0.4,1)] group-hover:scale-110"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                <div className="absolute inset-0 bg-linear-to-t from-charcoal/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
                 
                 {/* Floating Tag */}
                 <span className="absolute top-4 left-4 bg-white/15 backdrop-blur-md border border-white/25 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full shadow-lg">

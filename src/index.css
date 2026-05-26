@@ -25,6 +25,10 @@
 
 
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-body);
   color: var(--color-charcoal);
@@ -41,14 +45,15 @@ body {
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
+  width: 10px;
 }
 ::-webkit-scrollbar-track {
   background: var(--color-cream);
 }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--color-primary), var(--color-accent));
-  border-radius: 3px;
+  border-radius: 5px;
+  border: 2px solid var(--color-cream);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--color-primary-light), var(--color-accent-light));
@@ -136,6 +141,37 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.glass-premium-light {
+  background: rgba(250, 248, 245, 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 
+    0 15px 40px -12px rgba(212, 118, 78, 0.12),
+    0 4px 12px -2px rgba(0, 0, 0, 0.04),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.glass-premium-dark {
+  background: rgba(20, 20, 35, 0.55);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 
+    0 25px 60px -15px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.noise-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  z-index: -1;
+}
+
 /* Card hover glow */
 .card-glow {
   transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -171,4 +207,74 @@ body {
     font-size: 2.5rem !important;
     line-height: 1.15 !important;
   }
+}
+
+/* 3D Perspective Card Flipping helper classes */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ===== Custom Video Progress Slider ===== */
+.video-progress-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  width: 100%;
+}
+
+.video-progress-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.video-progress-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -4.5px;
+  background-color: var(--color-accent);
+  border: 2px solid white;
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+
+.video-progress-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.3);
+  background-color: var(--color-accent-light);
+}
+
+.video-progress-slider::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.video-progress-slider::-moz-range-thumb {
+  background-color: var(--color-accent);
+  border: 2px solid white;
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+
+.video-progress-slider::-moz-range-thumb:hover {
+  transform: scale(1.3);
+  background-color: var(--color-accent-light);
 }

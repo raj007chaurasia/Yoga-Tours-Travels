@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   HiOutlineMail,
   HiOutlinePhone,
@@ -12,13 +13,16 @@ import {
   FaYoutube,
 } from 'react-icons/fa';
 import { GiLotusFlower } from 'react-icons/gi';
+import logoImg from '../assets/logo.jpeg';
+import { useAppContext } from '../context/AppContext';
+
 
 const quickLinks = [
-  { name: 'Destinations', href: '#destinations' },
-  { name: 'Activities', href: '#activities' },
-  { name: 'Gallery', href: '#gallery' },
-  { name: 'Tour Packages', href: '#packages' },
-  { name: 'About Us', href: '#hero' },
+  { name: 'Home', path: '/' },
+  { name: 'About Us', path: '/about' },
+  { name: 'Packages', path: '/packages' },
+  { name: 'Blog', path: '/blog' },
+  { name: 'Contact Us', path: '/contact' },
 ];
 
 const socials = [
@@ -31,6 +35,7 @@ const socials = [
 const smooth = { type: 'spring', stiffness: 60, damping: 18 };
 
 export default function Footer() {
+  const { footer } = useAppContext();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e) => {
@@ -38,11 +43,12 @@ export default function Footer() {
     setEmail('');
   };
 
+
   return (
     <footer id="footer" className="bg-charcoal text-white relative overflow-hidden">
       {/* Decorative */}
-      <div className="absolute top-0 right-0 w-56 sm:w-72 h-56 sm:h-72 bg-primary/[0.04] rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
-      <div className="absolute bottom-0 left-0 w-48 sm:w-64 h-48 sm:h-64 bg-accent/[0.04] rounded-full blur-3xl -translate-x-1/3 translate-y-1/3" />
+      <div className="absolute top-0 right-0 w-56 sm:w-72 h-56 sm:h-72 bg-primary/4 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
+      <div className="absolute bottom-0 left-0 w-48 sm:w-64 h-48 sm:h-64 bg-accent/4 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 relative z-10">
         <motion.div
@@ -50,19 +56,27 @@ export default function Footer() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ ...smooth }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 lg:gap-12"
+          className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-12"
         >
           {/* Column 1 — Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <div className="flex items-center gap-2 mb-4">
-              <GiLotusFlower className="text-accent text-lg sm:text-xl" />
+            <div className="flex items-center gap-3 mb-4">
+              <div className="relative w-11 h-11 rounded-full overflow-hidden border border-white/10 shadow-sm shrink-0 bg-white/5 flex items-center justify-center">
+                <img 
+                  src={logoImg} 
+                  alt="YOGA TOURS Logo" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <h3 className="font-heading text-xl sm:text-2xl font-bold">
-                YOGA<span className="text-accent font-alt font-light">TOURS</span>
+                {footer.brandName.includes(' ') 
+                  ? <>{footer.brandName.split(' ')[0]}<span className="text-accent font-alt font-light">{footer.brandName.split(' ').slice(1).join(' ')}</span></>
+                  : footer.brandName
+                }
               </h3>
             </div>
             <p className="text-white/40 text-sm leading-relaxed mb-5 sm:mb-6 max-w-xs">
-              Transformative travel experiences that bring peace to your mind,
-              balance to your body, and joy to your soul.
+              {footer.tagline}
             </p>
             <div className="flex gap-2.5">
               {socials.map((s, i) => (
@@ -72,7 +86,7 @@ export default function Footer() {
                   aria-label={s.label}
                   whileHover={{ scale: 1.15, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/[0.06] flex items-center justify-center text-white/40 hover:bg-accent/20 hover:text-accent transition-colors duration-500"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/6 flex items-center justify-center text-white/40 hover:bg-accent/20 hover:text-accent transition-colors duration-500"
                 >
                   {s.icon}
                 </motion.a>
@@ -88,13 +102,13 @@ export default function Footer() {
             <ul className="space-y-2.5 sm:space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.name}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.path}
                     className="text-white/40 hover:text-accent text-sm transition-colors duration-500 flex items-center gap-2 group"
                   >
                     <span className="w-0 group-hover:w-2.5 h-px bg-accent transition-all duration-500" />
                     {link.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -109,65 +123,47 @@ export default function Footer() {
               <li className="flex items-start gap-2.5 sm:gap-3">
                 <HiOutlineLocationMarker className="text-accent text-lg sm:text-xl mt-0.5 shrink-0" />
                 <span className="text-white/40 text-sm">
-                  42, Lotus Lane, Haridwar,
-                  <br />
-                  Uttarakhand, 249401
+                  {footer.location}
                 </span>
               </li>
               <li className="flex items-center gap-2.5 sm:gap-3">
                 <HiOutlinePhone className="text-accent text-lg sm:text-xl shrink-0" />
-                <span className="text-white/40 text-sm">+91 98765 43210</span>
+                <span className="text-white/40 text-sm">
+                  {footer.phone1}{footer.phone2 ? ` / ${footer.phone2}` : ''}
+                </span>
               </li>
               <li className="flex items-center gap-2.5 sm:gap-3">
                 <HiOutlineMail className="text-accent text-lg sm:text-xl shrink-0" />
-                <span className="text-white/40 text-sm">namaste@yogatours.in</span>
+                <span className="text-white/40 text-sm">{footer.email}</span>
               </li>
             </ul>
           </div>
 
-          {/* Column 4 — Newsletter */}
-          <div>
-            <h4 className="font-heading text-base sm:text-lg font-semibold mb-4 sm:mb-5">
-              Stay Inspired
-            </h4>
-            <p className="text-white/40 text-sm mb-3 sm:mb-4">
-              Subscribe for wellness tips, travel stories, and exclusive retreat offers.
-            </p>
-            <form onSubmit={handleSubscribe} className="flex flex-col gap-2.5 sm:gap-3">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Your email address"
-                required
-                className="bg-white/[0.06] border border-white/10 rounded-xl px-4 py-2.5 sm:py-3 text-white placeholder-white/25 text-sm focus:outline-none focus:border-accent/50 transition-colors duration-500"
-              />
-              <motion.button
-                type="submit"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="bg-accent hover:bg-accent-light text-white font-semibold py-2.5 sm:py-3 rounded-xl transition-colors duration-500 text-sm"
-              >
-                Subscribe 
-              </motion.button>
-            </form>
-          </div>
+         
         </motion.div>
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-white/[0.06]">
+      <div className="border-t border-white/6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
           <p className="text-white/25 text-xs sm:text-sm text-center sm:text-left">
-            © 2026 YOGA Tours & Travels. All rights reserved. 🧘
+            {footer.copyright}
           </p>
           <div className="flex items-center gap-4 sm:gap-6">
-            <a href="#" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
+            <a href="https://adryter.in" target="_blank" rel="noopener noreferrer" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
+              Designed and Developed by Adryter
+            </a>
+          </div>
+          <div className="flex items-center gap-4 sm:gap-6">
+            <Link to="/privacy" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
               Privacy Policy
-            </a>
-            <a href="#" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
+            </Link>
+            <Link to="/terms" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
               Terms of Service
-            </a>
+            </Link>
+            <Link to="/refund" className="text-white/25 hover:text-accent text-xs transition-colors duration-500">
+              Refund Policy
+            </Link>
           </div>
         </div>
       </div>

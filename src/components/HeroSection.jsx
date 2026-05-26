@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { HiChevronDown } from 'react-icons/hi';
 import { GiLotusFlower, GiMountaintop, GiMeditation } from 'react-icons/gi';
 import { MdOutlineSelfImprovement } from 'react-icons/md';
+import { Link } from 'react-router-dom';
 import heroImg from '../assets/hero-yoga.png';
 
 // Floating particles
@@ -191,30 +192,38 @@ export default function HeroSection() {
           transition={{ ...smooth, delay: 0.8 }}
           className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center mb-10 sm:mb-12"
         >
-          <motion.a
-            href="#destinations"
+          <motion.div
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.97 }}
             transition={smoothFast}
-            className="bg-accent hover:bg-accent-light text-white font-semibold px-8 sm:px-10 py-3.5 sm:py-4 rounded-full text-base sm:text-lg shadow-lg shadow-accent/20 hover:shadow-xl hover:shadow-accent/30 inline-flex items-center gap-2 w-full sm:w-auto justify-center"
+            className="w-full sm:w-auto"
           >
-            Explore Destinations
-            <motion.span
-              animate={{ x: [0, 4, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+            <Link
+              to="/packages"
+              className="bg-accent hover:bg-accent-light text-white font-semibold px-8 sm:px-10 py-3.5 sm:py-4 rounded-full text-base sm:text-lg shadow-lg shadow-accent/20 hover:shadow-xl hover:shadow-accent/30 inline-flex items-center gap-2 w-full justify-center"
             >
-              →
-            </motion.span>
-          </motion.a>
-          <motion.a
-            href="#gallery"
+              Explore Packages
+              <motion.span
+                animate={{ x: [0, 4, 0] }}
+                transition={{ duration: 2, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+              >
+                →
+              </motion.span>
+            </Link>
+          </motion.div>
+          <motion.div
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.97 }}
             transition={smoothFast}
-            className="border border-white/25 text-white/90 hover:bg-white/8 hover:border-white/40 font-semibold px-8 sm:px-10 py-3.5 sm:py-4 rounded-full text-base sm:text-lg backdrop-blur-sm w-full sm:w-auto text-center"
+            className="w-full sm:w-auto"
           >
-            View Gallery
-          </motion.a>
+            <Link
+              to="/about"
+              className="border border-white/25 text-white/90 hover:bg-white/8 hover:border-white/40 font-semibold px-8 sm:px-10 py-3.5 sm:py-4 rounded-full text-base sm:text-lg backdrop-blur-sm w-full block text-center"
+            >
+              About Us
+            </Link>
+          </motion.div>
         </motion.div>
 
         {/* Stats */}

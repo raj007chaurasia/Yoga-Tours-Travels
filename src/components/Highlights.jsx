@@ -44,11 +44,10 @@ const smooth = { type: 'spring', stiffness: 50, damping: 16 };
 
 export default function Highlights() {
   return (
-    <section className="py-16 sm:py-20 lg:py-28 bg-cream relative overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-primary/[0.02] rounded-full blur-3xl" />
-      <div className="absolute -bottom-20 left-0 w-[400px] h-[400px] bg-accent/[0.02] rounded-full blur-3xl" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-sage/[0.015] rounded-full blur-3xl" />
+    <section id="about" className="py-16 sm:py-20 lg:py-28 bg-cream relative overflow-hidden">
+      <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-primary/2 rounded-full blur-3xl" />
+      <div className="absolute -bottom-20 left-0 w-[400px] h-[400px] bg-accent/2 rounded-full blur-3xl" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-sage/1.5 rounded-full blur-3xl" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Section Header */}
@@ -96,11 +95,11 @@ export default function Highlights() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ ...smooth, delay: i * 0.08 }}
               whileHover={{ y: -8, scale: 1.02 }}
-              className={`relative rounded-2xl sm:rounded-3xl p-6 sm:p-7 bg-gradient-to-br ${f.color} text-white overflow-hidden group cursor-pointer min-h-[220px] sm:min-h-[260px] flex flex-col justify-between`}
+              className={`relative rounded-2xl sm:rounded-3xl p-6 sm:p-7 bg-linear-to-br ${f.color} text-white overflow-hidden group cursor-pointer min-h-[220px] sm:min-h-[260px] flex flex-col justify-between`}
             >
               {/* Background decoration */}
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/[0.04] rounded-full -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
-              <div className="absolute bottom-0 left-0 w-20 h-20 bg-white/[0.03] rounded-full translate-y-1/2 -translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/4 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
+              <div className="absolute bottom-0 left-0 w-20 h-20 bg-white/3 rounded-full translate-y-1/2 -translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
 
               {/* Top section */}
               <div className="relative z-10">
@@ -126,11 +125,7 @@ export default function Highlights() {
                   <p className="font-heading text-2xl sm:text-3xl font-bold leading-none">{f.stat}</p>
                   <p className="text-white/50 text-[10px] sm:text-xs uppercase tracking-wider mt-1 font-alt">{f.statLabel}</p>
                 </div>
-                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors duration-500">
-                  <svg className="w-3.5 h-3.5 text-white/70 group-hover:translate-x-0.5 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
+               
               </div>
             </motion.div>
           ))}

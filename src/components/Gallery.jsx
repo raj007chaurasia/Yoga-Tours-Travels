@@ -31,7 +31,7 @@ export default function Gallery() {
 
   return (
     <section id="gallery" className="py-16 sm:py-20 lg:py-24 bg-ivory relative overflow-hidden">
-      <div className="absolute bottom-0 right-0 w-56 sm:w-72 h-56 sm:h-72 bg-primary/[0.03] rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
+      <div className="absolute bottom-0 right-0 w-56 sm:w-72 h-56 sm:h-72 bg-primary/3 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
@@ -93,10 +93,10 @@ export default function Gallery() {
                 <img
                   src={img.src}
                   alt={img.alt}
-                  className="w-full h-full object-cover transition-transform duration-[800ms] ease-out group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-800 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-3 sm:p-4">
+                <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-3 sm:p-4">
                   <span className="text-white font-heading text-sm sm:text-base drop-shadow-lg">
                     {img.alt}
                   </span>

@@ -1,0 +1,3 @@
+display_name: Yoga Tour Frontend
+short_description: Build consistent React sections for the Yoga Tours site.
+default_prompt: Use this skill before changing the Yoga Tours frontend so new sections, components, styling, and animations match the existing design system.
