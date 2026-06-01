@@ -1,7 +1,7 @@
 {
   "rewrites": [
     { "source": "/api/(.*)", "destination": "http://houseofsunyoga.com/api/$1" },
-    { "source": "/uploads/(.*)", "destination": "http://houseofsunyoga.com/uploads/$1" },
+    { "source": "/uploads/(.*)", "destination": "http://houseofsunyoga.com/api/uploads/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "cleanUrls": true,

@@ -4,7 +4,7 @@ export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || '/api'
 ).replace(/\/$/, '');
 
-// Origin is used for static upload paths like /uploads/image.png.
+// Upload paths are served by the backend API, so /uploads/image.png becomes /api/uploads/image.png.
 export const API_ORIGIN = (
-  import.meta.env.VITE_API_ORIGIN || API_BASE_URL.replace(/\/api$/, '') || ''
+  import.meta.env.VITE_API_ORIGIN || API_BASE_URL
 ).replace(/\/$/, '');
