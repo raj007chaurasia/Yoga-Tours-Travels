@@ -1,27 +1,19 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/:path*",
-      "destination": "http://houseofsunyoga.com/api/:path*"
+      "src": "/api/(.*)",
+      "dest": "http://houseofsunyoga.com/api/$1"
     },
     {
-      "source": "/uploads/:path*",
-      "destination": "http://houseofsunyoga.com/api/uploads/:path*"
+      "src": "/uploads/(.*)",
+      "dest": "http://houseofsunyoga.com/api/uploads/$1"
     },
     {
-      "source": "/:path*",
-      "destination": "/index.html"
-    }
-  ],
-  "cleanUrls": true,
-  "headers": [
-    {
-      "source": "/(.*)\\.js",
-      "headers": [{ "key": "Cache-Control", "value": "max-age=31536000, immutable" }]
+      "handle": "filesystem"
     },
     {
-      "source": "/(.*)\\.css",
-      "headers": [{ "key": "Cache-Control", "value": "max-age=31536000, immutable" }]
+      "src": "/.*",
+      "dest": "/index.html"
     }
   ]
 }
