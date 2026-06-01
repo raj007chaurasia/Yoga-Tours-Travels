@@ -10,6 +10,18 @@ import galleryBeach from '../assets/gallery-beach.png';
 import galleryInterior from '../assets/gallery-interior.png';
 import galleryPool from '../assets/gallery-pool.png';
 import pkgRetreat from '../assets/pkg-retreat.png';
+import galleryRestaurant from '../assets/gallery-restaurant.png';
+import galleryLobby from '../assets/gallery-lobby.png';
+import retreatVideo from '../assets/retreat-tour.mp4';
+
+// Default exclusions used as fallback
+export const defaultExclusions = [
+  'International & domestic flight ticket fares',
+  'Personal shopping, souvenirs & laundry expenses',
+  'Optional localized sightseeing or adventure tour add-ons',
+  'Customized private wellness consultancy sessions',
+  'Traditional tips and gratuities for driver & local assistants'
+];
 
 // Dynamic highlight emoji selector to achieve premium boutique feeling
 export const getHighlightEmoji = (text) => {
@@ -47,7 +59,10 @@ export const packagesData = [
       { day: 4, title: 'Sound Healing & Yoga Nidra', desc: 'Experience deep relaxation with sacred sound therapy and Hatha flow session.' },
       { day: 5, title: 'Closing Circle & Departure', desc: 'Farewell meditation, feedback, and departure after a nutritious breakfast.' }
     ],
-    inclusions: ['4 Nights Ashram Stay', '3 Sattvic Meals Daily', 'All Yoga & Meditation Sessions', 'Guided Local Walks']
+    inclusions: ['4 Nights Ashram Stay', '3 Sattvic Meals Daily', 'All Yoga & Meditation Sessions', 'Guided Local Walks'],
+    exclusions: defaultExclusions,
+    galleryImages: [destRishikesh, pkgYoga, gallerySpa],
+    videoUrl: retreatVideo
   },
   {
     id: 2,
@@ -72,7 +87,10 @@ export const packagesData = [
       { day: 6, title: 'Himalayan Cave Meditation', desc: 'Special meditation session inside an ancient cave on the bank of the Ganges.' },
       { day: 7, title: 'Graduation & Diet Plan', desc: 'Receive your customized lifestyle diet plan, closing circle, and checkout.' }
     ],
-    inclusions: ['6 Nights Deluxe Eco-Stay', 'Customized Detox Meals', 'Daily Ayurvedic Treatments', 'All Cleansing Kits']
+    inclusions: ['6 Nights Deluxe Eco-Stay', 'Customized Detox Meals', 'Daily Ayurvedic Treatments', 'All Cleansing Kits'],
+    exclusions: defaultExclusions,
+    galleryImages: [pkgYoga, destRishikesh, galleryInterior],
+    videoUrl: retreatVideo
   },
   {
     id: 3,
@@ -97,7 +115,10 @@ export const packagesData = [
       { day: 6, title: 'Campuhan Ridge Walk & Yin Yoga', desc: 'Sunrise ridge walk followed by relaxing Yin yoga in the forest.' },
       { day: 7, title: 'Closing Blessing & Farewell', desc: 'Closing flower blessing ceremony, healthy breakfast, and transfers to airport.' }
     ],
-    inclusions: ['6 Nights Luxury Jungle Villa', 'All Vegan Organic Meals', 'Holy Water Blessing Tour', '2 Spa Treatments']
+    inclusions: ['6 Nights Luxury Jungle Villa', 'All Vegan Organic Meals', 'Holy Water Blessing Tour', '2 Spa Treatments'],
+    exclusions: defaultExclusions,
+    galleryImages: [galleryPool, galleryBeach, destBali],
+    videoUrl: retreatVideo
   },
   {
     id: 4,
@@ -125,7 +146,10 @@ export const packagesData = [
       { day: 9, title: 'Sunset Fire Ritual & Dinner', desc: 'Join the sacred fire circle and enjoy a premium beach seafood barbecue.' },
       { day: 10, title: 'Departure Ceremony', desc: 'Final sunrise meditation, packing, and luxury airport transfers.' }
     ],
-    inclusions: ['9 Nights Five-Star Ocean Resort', 'Premium Breakfast & Dinner', 'Surf & Sound Therapy entry', 'Private Yacht Cruise']
+    inclusions: ['9 Nights Five-Star Ocean Resort', 'Premium Breakfast & Dinner', 'Surf & Sound Therapy entry', 'Private Yacht Cruise'],
+    exclusions: defaultExclusions,
+    galleryImages: [pkgWellness, galleryBeach, galleryPool],
+    videoUrl: retreatVideo
   },
   {
     id: 5,
@@ -151,7 +175,10 @@ export const packagesData = [
       { day: 7, title: 'Campfire Gathering & Raclette', desc: 'Evening campfire under the stars with traditional Swiss Raclette cheese feast.' },
       { day: 8, title: 'Farewell Swiss Breakfast', desc: 'Closing breathwork session, mountain breakfast, and train departures.' }
     ],
-    inclusions: ['7 Nights Swiss Alpine Chalet', 'All High-Energy Organic Meals', 'Professional Mountain Guide', 'Mountain Railway Passes']
+    inclusions: ['7 Nights Swiss Alpine Chalet', 'All High-Energy Organic Meals', 'Professional Mountain Guide', 'Mountain Railway Passes'],
+    exclusions: defaultExclusions,
+    galleryImages: [destSwiss, galleryInterior, gallerySpa],
+    videoUrl: retreatVideo
   },
   {
     id: 6,
@@ -181,7 +208,10 @@ export const packagesData = [
       { day: 11, title: 'Farewell Gala Dinner', desc: 'Celebrate your rejuvenation with a formal organic gala dinner and live harp music.' },
       { day: 12, title: 'Departure in Rejuvenation', desc: 'Final checkup, spa bag gifts, and VIP private airport transfer.' }
     ],
-    inclusions: ['11 Nights 5-Star Luxury Resort', 'Michelin-star Wellness Diet', 'All Diagnostics & Therapies', 'Helicopter Tour Included']
+    inclusions: ['11 Nights 5-Star Luxury Resort', 'Michelin-star Wellness Diet', 'All Diagnostics & Therapies', 'Helicopter Tour Included'],
+    exclusions: defaultExclusions,
+    galleryImages: [gallerySpa, galleryLobby, galleryInterior],
+    videoUrl: retreatVideo
   },
   {
     id: 7,
@@ -206,7 +236,10 @@ export const packagesData = [
       { day: 6, title: 'Organic Farm Visit & Feast', desc: 'Pick your own ingredients at the organic farm and enjoy a traditional Sadya feast on a banana leaf.' },
       { day: 7, title: 'Farewell & Rasayana Elixir', desc: 'Final checkup, receive Rasayana rejuvenation herbs, and check-out.' }
     ],
-    inclusions: ['6 Nights Floating Water Villa', 'Organic Ayurvedic Meals (Sadya)', 'Daily Abhyanga & Shirodhara', 'Houseboat Day Cruise']
+    inclusions: ['6 Nights Floating Water Villa', 'Organic Ayurvedic Meals (Sadya)', 'Daily Abhyanga & Shirodhara', 'Houseboat Day Cruise'],
+    exclusions: defaultExclusions,
+    galleryImages: [destKerala, galleryBeach, galleryRestaurant],
+    videoUrl: retreatVideo
   },
   {
     id: 8,
@@ -234,7 +267,10 @@ export const packagesData = [
       { day: 9, title: 'Sound Bath & Yoga Nidra', desc: 'Singing bowl therapy in the mountain garden, followed by deep sleep Yoga Nidra.' },
       { day: 10, title: 'Departure with Blessings', desc: 'Closing circle, monk blessing scarf (Kata) ceremony, and airport transfers.' }
     ],
-    inclusions: ['8 Nights Hotel + 1 Night Camping', 'Healthy Vegetarian Meals', 'Monastery Entries & Lama Teaching', 'Triund Camping Gear']
+    inclusions: ['8 Nights Hotel + 1 Night Camping', 'Healthy Vegetarian Meals', 'Monastery Entries & Lama Teaching', 'Triund Camping Gear'],
+    exclusions: defaultExclusions,
+    galleryImages: [destHimalayas, galleryInterior, gallerySpa],
+    videoUrl: retreatVideo
   },
   {
     id: 9,
@@ -257,7 +293,10 @@ export const packagesData = [
       { day: 4, title: 'Ayurvedic Massage & Herbal Soak', desc: 'Refresh with a premium full body Balinese massage and custom fresh flower bath.' },
       { day: 5, title: 'Departure with Rejuvenated Spirit', desc: 'A closing meditation and organic breakfast before checking out.' }
     ],
-    inclusions: ['4 Nights Forest Sanctuary Stay', 'Daily Fresh Organic Cold-pressed Juices', 'All Sound & Yoga Sessions', 'One Balinese Massage']
+    inclusions: ['4 Nights Forest Sanctuary Stay', 'Daily Fresh Organic Cold-pressed Juices', 'All Sound & Yoga Sessions', 'One Balinese Massage'],
+    exclusions: defaultExclusions,
+    galleryImages: [galleryPool, destBali, gallerySpa],
+    videoUrl: retreatVideo
   },
   {
     id: 10,
@@ -281,7 +320,10 @@ export const packagesData = [
       { day: 5, title: 'Starlight Fireside Teachings', desc: 'Connect around the open mountain hearth with deep wisdom talks and organic herbal teas.' },
       { day: 6, title: 'Farewell Swiss Alpine Breakfast', desc: 'A closing breath circle, final group breakfast, and departures.' }
     ],
-    inclusions: ['5 Nights Mountain Chalet Stay', 'All High-Nutrient Organic Meals', 'Daily Guided Meditation & Yoga', 'Thermal Springs Entry']
+    inclusions: ['5 Nights Mountain Chalet Stay', 'All High-Nutrient Organic Meals', 'Daily Guided Meditation & Yoga', 'Thermal Springs Entry'],
+    exclusions: defaultExclusions,
+    galleryImages: [galleryInterior, destSwiss, galleryLobby],
+    videoUrl: retreatVideo
   },
   {
     id: 11,
@@ -304,7 +346,10 @@ export const packagesData = [
       { day: 4, title: 'Emerald Backwater Canoe Exploration', desc: 'Glide peacefully through winding backwaters in a hand-crafted wooden canoe.' },
       { day: 5, title: 'Closing Sea-side Blessing & Checkout', desc: 'A final ocean meditation, group feedback, and checkout after a fresh local breakfast.' }
     ],
-    inclusions: ['4 Nights Beach Resort Stay', '3 Daily Organic Sattvic Meals', 'All Yoga & Backwater Canoe Tours', 'One Full-body Abhyanga Massage']
+    inclusions: ['4 Nights Beach Resort Stay', '3 Daily Organic Sattvic Meals', 'All Yoga & Backwater Canoe Tours', 'One Full-body Abhyanga Massage'],
+    exclusions: defaultExclusions,
+    galleryImages: [galleryBeach, destKerala, galleryRestaurant],
+    videoUrl: retreatVideo
   },
   {
     id: 12,
@@ -330,6 +375,9 @@ export const packagesData = [
       { day: 7, title: 'Mindfulness & Singing Bowl Bath', desc: 'Relax deeply under the open sky with professional singing bowl therapy.' },
       { day: 8, title: 'Final Mountain Blessing & Transfers', desc: 'A special Tibetan scarf blessing, final breakfast, and departures.' }
     ],
-    inclusions: ['7 Nights Eco-Lodge Stay', 'All Nutritious Vegetarian Meals', 'Guided Forest Hikes & Cave Tours', 'Singing Bowl Therapy Session']
+    inclusions: ['7 Nights Eco-Lodge Stay', 'All Nutritious Vegetarian Meals', 'Guided Forest Hikes & Cave Tours', 'Singing Bowl Therapy Session'],
+    exclusions: defaultExclusions,
+    galleryImages: [destHimalayas, pkgRetreat, galleryInterior],
+    videoUrl: retreatVideo
   }
 ];

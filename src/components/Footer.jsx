@@ -35,7 +35,7 @@ const socials = [
 const smooth = { type: 'spring', stiffness: 60, damping: 18 };
 
 export default function Footer() {
-  const { footer } = useAppContext();
+  const { footer, resolveImage } = useAppContext();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e) => {
@@ -43,6 +43,15 @@ export default function Footer() {
     setEmail('');
   };
 
+  const activeLogo = footer.logo ? resolveImage(footer.logo) : logoImg;
+  const brandName = footer.brandName || "YOGA TOURS";
+
+  const dynamicSocials = [
+    { icon: <FaFacebookF />, href: footer.facebook || '#', label: 'Facebook' },
+    { icon: <FaInstagram />, href: footer.instagram || '#', label: 'Instagram' },
+    { icon: <FaTwitter />, href: footer.twitter || '#', label: 'Twitter' },
+    { icon: <FaYoutube />, href: footer.youtube || '#', label: 'YouTube' },
+  ];
 
   return (
     <footer id="footer" className="bg-charcoal text-white relative overflow-hidden">
@@ -63,15 +72,15 @@ export default function Footer() {
             <div className="flex items-center gap-3 mb-4">
               <div className="relative w-11 h-11 rounded-full overflow-hidden border border-white/10 shadow-sm shrink-0 bg-white/5 flex items-center justify-center">
                 <img 
-                  src={logoImg} 
-                  alt="YOGA TOURS Logo" 
+                  src={activeLogo} 
+                  alt={`${brandName} Logo`} 
                   className="w-full h-full object-cover"
                 />
               </div>
               <h3 className="font-heading text-xl sm:text-2xl font-bold">
-                {footer.brandName.includes(' ') 
-                  ? <>{footer.brandName.split(' ')[0]}<span className="text-accent font-alt font-light">{footer.brandName.split(' ').slice(1).join(' ')}</span></>
-                  : footer.brandName
+                {brandName.includes(' ') 
+                  ? <>{brandName.split(' ')[0]}<span className="text-accent font-alt font-light">{brandName.split(' ').slice(1).join(' ')}</span></>
+                  : brandName
                 }
               </h3>
             </div>
@@ -79,10 +88,12 @@ export default function Footer() {
               {footer.tagline}
             </p>
             <div className="flex gap-2.5">
-              {socials.map((s, i) => (
+              {dynamicSocials.map((s, i) => (
                 <motion.a
                   key={i}
                   href={s.href}
+                  target={s.href !== '#' ? '_blank' : undefined}
+                  rel={s.href !== '#' ? 'noopener noreferrer' : undefined}
                   aria-label={s.label}
                   whileHover={{ scale: 1.15, y: -2 }}
                   whileTap={{ scale: 0.95 }}

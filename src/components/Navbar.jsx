@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { HiOutlineMenuAlt3, HiX } from 'react-icons/hi';
 import { GiLotus } from 'react-icons/gi';
 import { Link, useLocation } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 import logoImg from '../assets/logo.jpeg';
 
 const navLinks = [
@@ -14,10 +15,14 @@ const navLinks = [
 ];
 
 export default function Navbar() {
+  const { settings, resolveImage } = useAppContext();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const location = useLocation();
+
+  const activeLogo = settings.logo ? resolveImage(settings.logo) : logoImg;
+  const brandName = settings.brandName || "YOGA TOURS";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
@@ -45,9 +50,9 @@ export default function Navbar() {
       transition={{ type: 'spring', stiffness: 70, damping: 22 }}
       className="fixed top-0 left-0 w-full z-50 pointer-events-none"
     >
-      <div className="w-full px-4 pt-4 md:pt-6">
+      <div className="w-full  px-4 pt-4 md:pt-6">
         <motion.div
-          className={`relative overflow-hidden pointer-events-auto flex items-center justify-between gap-4 w-full max-w-7xl mx-auto transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] px-6 py-3 rounded-full border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] ${
+          className={`relative overflow-hidden pointer-events-auto flex items-center justify-between gap-4 w-full max-w-4xl mx-auto transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] px-6 py-3 rounded-full border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] ${
             scrolled || !isHomePage
               ? 'bg-charcoal/60 backdrop-blur-2xl'
               : 'bg-charcoal/40 backdrop-blur-xl'
@@ -61,8 +66,8 @@ export default function Navbar() {
             <Link to="/" className="flex items-center gap-3 group">
               <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border border-white/20 shadow-md group-hover:scale-105 group-hover:border-accent/40 transition-all duration-500 bg-white/5 flex items-center justify-center shrink-0">
                 <img 
-                  src={logoImg} 
-                  alt="YOGA TOURS Logo" 
+                  src={activeLogo} 
+                  alt={`${brandName} Logo`} 
                   className="w-full h-full object-cover"
                 />
               </div>

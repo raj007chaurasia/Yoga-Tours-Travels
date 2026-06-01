@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDispatch, useSelector } from 'react-redux';
 import { 
   HiOutlineChevronLeft, 
   HiOutlineChevronRight, 
@@ -9,40 +10,14 @@ import {
 } from 'react-icons/hi';
 import CTASection from '../components/CTASection';
 import { useAppContext } from '../context/AppContext';
-
-
-// Local Image Imports
-import beachImg from '../assets/gallery-beach.png';
-import poolImg from '../assets/gallery-pool.png';
-import interiorImg from '../assets/gallery-interior.png';
-import spaImg from '../assets/gallery-spa.png';
-import restaurantImg from '../assets/gallery-restaurant.png';
-import lobbyImg from '../assets/gallery-lobby.png';
-import roomOceanImg from '../assets/room-ocean.png';
-import keralaImg from '../assets/dest-kerala.png';
-import himalayasImg from '../assets/dest-himalayas.png';
-import honeymoonImg from '../assets/offer-honeymoon.png';
-import roomDeluxeImg from '../assets/room-deluxe.png';
-import offerFamilyImg from '../assets/offer-family.png';
-
-// Static mediaItems array removed in favor of AppContext dynamic gallery data
-
-
-const categories = [
-  { id: 'all', name: 'All' },
-  { id: 'yoga', name: 'Yoga & Zen' },
-  { id: 'spaces', name: 'Retreat Spaces' },
-  { id: 'wellness', name: 'Wellness & Spa' },
-  { id: 'dining', name: 'Gastronomy' },
-  { id: 'destinations', name: 'Destinations' }
-];
+import { fetchGalleryItems, fetchGalleryCategories } from '../store/slices/gallerySlice';
 
 function PhotoCard({ item, onClick }) {
   const { resolveImage } = useAppContext();
   return (
     <div 
       onClick={onClick}
-      className="group relative overflow-hidden w-full h-full rounded-3xl bg-white shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_50px_rgba(212,118,78,0.08)] border-0 cursor-pointer transition-all duration-600 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1.5"
+      className="group relative overflow-hidden w-full h-full rounded-3xl bg-white shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_50px_rgba(212,118,78,0.08)] border border-charcoal/5 cursor-pointer transition-all duration-600 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1.5"
     >
       <img 
         src={resolveImage(item.src)} 
@@ -58,6 +33,12 @@ function PhotoCard({ item, onClick }) {
 
       {/* Premium Glassmorphic Hover Overlay */}
       <div className="absolute inset-0 bg-linear-to-t from-charcoal/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      
+      {/* Caption at the bottom on hover */}
+      <div className="absolute bottom-0 left-0 right-0 p-5 bg-linear-to-t from-black/80 via-black/40 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-500 z-10">
+        <p className="text-white text-xs font-bold uppercase tracking-wider">{item.title}</p>
+        <p className="text-white/60 text-[9px] uppercase tracking-widest mt-1 font-alt">{item.categoryName}</p>
+      </div>
     </div>
   );
 }
@@ -77,12 +58,11 @@ function VideoCard({ item, onClick }) {
   return (
     <div 
       onClick={onClick}
-      className="group relative overflow-hidden w-full h-full rounded-3xl bg-white shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_50px_rgba(212,118,78,0.08)] border-0 cursor-pointer transition-all duration-600 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1.5"
+      className="group relative overflow-hidden w-full h-full rounded-3xl bg-white shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_50px_rgba(212,118,78,0.08)] border border-charcoal/5 cursor-pointer transition-all duration-600 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1.5"
     >
       <video
         ref={videoRef}
         src={resolveImage(item.src)}
-        poster={resolveImage(item.poster)}
         muted
         loop
         playsInline
@@ -97,29 +77,113 @@ function VideoCard({ item, onClick }) {
 
       {/* Premium Glassmorphic Hover Overlay */}
       <div className="absolute inset-0 bg-linear-to-t from-charcoal/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      
+      {/* Caption at the bottom on hover */}
+      <div className="absolute bottom-0 left-0 right-0 p-5 bg-linear-to-t from-black/80 via-black/40 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-500 z-10">
+        <p className="text-white text-xs font-bold uppercase tracking-wider">{item.title}</p>
+        <p className="text-white/60 text-[9px] uppercase tracking-widest mt-1 font-alt">{item.categoryName} • Video</p>
+      </div>
     </div>
   );
 }
 
 export default function GalleryPage() {
-  const { gallery, resolveImage } = useAppContext();
+  const dispatch = useDispatch();
+  const { items = [], categories = [], isLoading = false, pagination = { page: 1, limit: 12, total: 0, totalPages: 1 } } = useSelector((state) => state.gallery || {});
+  const { resolveImage } = useAppContext();
+  
   const [activeCategory, setActiveCategory] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  // Filtered Media List
-  const filteredMedia = activeCategory === 'all'
-    ? gallery
-    : gallery.filter(item => item.category === activeCategory);
+  // Categories slider scroll states & refs
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const tabsContainerRef = useRef(null);
+
+  useEffect(() => {
+    dispatch(fetchGalleryCategories());
+  }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchGalleryItems({ 
+      page: currentPage, 
+      limit: 12, 
+      categoryId: activeCategory === 'all' ? '' : activeCategory 
+    }));
+  }, [dispatch, currentPage, activeCategory]);
+
+  const categoryTabs = useMemo(() => {
+    return [{ id: 'all', name: 'All' }, ...categories];
+  }, [categories]);
+
+  const checkScroll = () => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 2);
+  };
+
+  useEffect(() => {
+    checkScroll();
+    // Delay check to allow DOM layout computation
+    const timer = setTimeout(checkScroll, 150);
+    window.addEventListener('resize', checkScroll);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', checkScroll);
+    };
+  }, [categoryTabs]);
+
+  const handleScroll = (direction) => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    const scrollAmount = el.clientWidth * 0.6;
+    el.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth'
+    });
+  };
+
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const scrollLeft = useRef(0);
+
+  const handleMouseDown = (e) => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    isDragging.current = true;
+    startX.current = e.pageX - el.offsetLeft;
+    scrollLeft.current = el.scrollLeft;
+
+    const handleMouseMove = (moveEvent) => {
+      if (!isDragging.current) return;
+      moveEvent.preventDefault();
+      const x = moveEvent.pageX - el.offsetLeft;
+      const walk = (x - startX.current) * 1.5;
+      el.scrollLeft = scrollLeft.current - walk;
+      checkScroll();
+    };
+
+    const handleMouseUp = () => {
+      isDragging.current = false;
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
 
   // Lightbox Navigation
   const handlePrev = (e) => {
     e.stopPropagation();
-    setLightboxIndex(prev => (prev === 0 ? filteredMedia.length - 1 : prev - 1));
+    setLightboxIndex(prev => (prev === 0 ? items.length - 1 : prev - 1));
   };
 
   const handleNext = (e) => {
     e.stopPropagation();
-    setLightboxIndex(prev => (prev === filteredMedia.length - 1 ? 0 : prev + 1));
+    setLightboxIndex(prev => (prev === items.length - 1 ? 0 : prev + 1));
   };
 
   // Keyboard navigation support
@@ -132,9 +196,20 @@ export default function GalleryPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, filteredMedia]);
+  }, [lightboxIndex, items]);
 
-  const activeMedia = lightboxIndex !== null ? filteredMedia[lightboxIndex] : null;
+  const activeMedia = lightboxIndex !== null ? items[lightboxIndex] : null;
+
+  // Premium Alternating Bento Grid Generator
+  const getBentoSpan = (index) => {
+    const val = index % 8;
+    if (val === 0) return 'col-span-2 row-span-2';
+    if (val === 3) return 'col-span-2';
+    if (val === 6) return 'col-span-2';
+    return '';
+  };
+
+  const skeletonRows = Array.from({ length: 8 }, (_, index) => index);
 
   return (
     <div className="pt-32 sm:pt-36 md:pt-40 pb-24 bg-[#FAF9F6] min-h-screen text-charcoal relative overflow-hidden flex flex-col items-center">
@@ -170,18 +245,46 @@ export default function GalleryPage() {
       </div>
 
       {/* Interactive Glassmorphic Category Filter Tabs */}
-      <div className="w-full max-w-5xl px-4 flex justify-center mb-12 sm:mb-16">
-        <div className="relative flex p-1.5 rounded-full bg-white/50 backdrop-blur-md border border-white/70 shadow-sm gap-1 sm:gap-2 flex-wrap justify-center max-w-full">
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat.id;
+      <div className="w-full max-w-4xl px-4 flex items-center justify-center mb-12 sm:mb-16 relative">
+        {/* Left Scroll Arrow */}
+        <button
+          type="button"
+          onClick={() => handleScroll('left')}
+          className="absolute -left-2 sm:-left-6 z-20 w-9 h-9 rounded-full bg-white border border-charcoal/10 flex items-center justify-center text-charcoal hover:bg-primary hover:text-white transition-all shadow-md cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+          style={{ opacity: canScrollLeft ? 1 : 0, transition: 'opacity 0.3s' }}
+          disabled={!canScrollLeft}
+        >
+          <HiOutlineChevronLeft className="text-lg" />
+        </button>
+
+        {/* Fade Left */}
+        {canScrollLeft && (
+          <div className="absolute left-0 top-0 bottom-0 w-8 bg-linear-to-r from-[#FAF9F6] to-transparent pointer-events-none z-10" />
+        )}
+
+        {/* Categories scroll container wrapper */}
+        <div 
+          ref={tabsContainerRef}
+          onScroll={checkScroll}
+          onMouseDown={handleMouseDown}
+          className="w-full overflow-x-auto scrollbar-none flex gap-2 p-1.5 rounded-full bg-white/50 backdrop-blur-md border border-white/70 shadow-xs flex-nowrap whitespace-nowrap scroll-smooth select-none cursor-grab active:cursor-grabbing"
+          style={{
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+          }}
+        >
+          {categoryTabs.map((cat) => {
+            const isActive = activeCategory === String(cat.id);
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => {
-                  setActiveCategory(cat.id);
-                  setLightboxIndex(null); // Reset lightbox to prevent index errors
+                  setActiveCategory(String(cat.id));
+                  setCurrentPage(1);
+                  setLightboxIndex(null); 
                 }}
-                className={`relative px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold tracking-wider uppercase transition-all duration-300 cursor-pointer ${
+                className={`relative px-5 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 cursor-pointer shrink-0 ${
                   isActive ? 'text-white' : 'text-charcoal-light hover:text-primary'
                 }`}
               >
@@ -189,7 +292,7 @@ export default function GalleryPage() {
                 {isActive && (
                   <motion.div
                     layoutId="activeCategoryGlider"
-                    className="absolute inset-0 bg-primary rounded-full shadow-lg shadow-primary/10"
+                    className="absolute inset-0 bg-primary rounded-full shadow-md shadow-primary/10"
                     transition={{ type: 'spring', stiffness: 350, damping: 28 }}
                   />
                 )}
@@ -197,37 +300,98 @@ export default function GalleryPage() {
             );
           })}
         </div>
+
+        {/* Fade Right */}
+        {canScrollRight && (
+          <div className="absolute right-0 top-0 bottom-0 w-8 bg-linear-to-l from-[#FAF9F6] to-transparent pointer-events-none z-10" />
+        )}
+
+        {/* Right Scroll Arrow */}
+        <button
+          type="button"
+          onClick={() => handleScroll('right')}
+          className="absolute -right-2 sm:-right-6 z-20 w-9 h-9 rounded-full bg-white border border-charcoal/10 flex items-center justify-center text-charcoal hover:bg-primary hover:text-white transition-all shadow-md cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+          style={{ opacity: canScrollRight ? 1 : 0, transition: 'opacity 0.3s' }}
+          disabled={!canScrollRight}
+        >
+          <HiOutlineChevronRight className="text-lg" />
+        </button>
       </div>
 
-      {/* --- PREMIUM BENTO GRID CONTAINER --- */}
+      {/* Grid displaying loaders or items */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex-1">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 auto-rows-[160px] sm:auto-rows-[200px] md:auto-rows-[240px] grid-flow-row-dense w-full">
-          <AnimatePresence mode="popLayout">
-            {filteredMedia.map((item, index) => (
-              <motion.div
-                key={item.id}
-                layout
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }}
-                className={`w-full h-full overflow-hidden rounded-3xl ${item.span || ''}`}
+        {isLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 auto-rows-[160px] sm:auto-rows-[200px] md:auto-rows-[240px] grid-flow-row-dense w-full">
+            {skeletonRows.map((idx) => (
+              <div 
+                key={idx} 
+                className={`w-full h-full rounded-3xl bg-white border border-charcoal/5 p-3 flex flex-col justify-between animate-pulse shadow-xs ${getBentoSpan(idx)}`}
               >
-                {item.type === 'photo' ? (
-                  <PhotoCard 
-                    item={item} 
-                    onClick={() => setLightboxIndex(index)} 
-                  />
-                ) : (
-                  <VideoCard 
-                    item={item} 
-                    onClick={() => setLightboxIndex(index)} 
-                  />
-                )}
-              </motion.div>
+                <div className="flex-1 bg-slate-105/70 rounded-2xl" />
+                <div className="h-3.5 bg-slate-105/70 rounded w-1/2 mt-3" />
+              </div>
             ))}
-          </AnimatePresence>
-        </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="bg-white border border-charcoal/5 rounded-3xl p-16 text-center shadow-xs max-w-2xl mx-auto">
+            <p className="text-charcoal-light/50 text-sm italic font-medium">No sanctuary moments uploaded in this category yet.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 auto-rows-[160px] sm:auto-rows-[200px] md:auto-rows-[240px] grid-flow-row-dense w-full">
+            <AnimatePresence mode="popLayout">
+              {items.map((item, index) => (
+                <motion.div
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }}
+                  className={`w-full h-full overflow-hidden rounded-3xl ${getBentoSpan(index)}`}
+                >
+                  {item.type === 'video' ? (
+                    <VideoCard 
+                      item={item} 
+                      onClick={() => setLightboxIndex(index)} 
+                    />
+                  ) : (
+                    <PhotoCard 
+                      item={item} 
+                      onClick={() => setLightboxIndex(index)} 
+                    />
+                  )}
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* Dynamic Pagination Controls */}
+        {!isLoading && pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between gap-4 bg-white border border-charcoal/5 rounded-2xl px-6 py-4 mt-12 shadow-sm max-w-lg mx-auto">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-charcoal-light/65">
+              Page {pagination.page} of {pagination.totalPages} • {pagination.total} items
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
+                className="px-4 py-2 rounded-xl border border-charcoal/10 text-xs font-bold uppercase tracking-wider disabled:opacity-40 hover:bg-slate-50 transition-all cursor-pointer select-none"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={currentPage >= pagination.totalPages}
+                onClick={() => setCurrentPage((page) => page + 1)}
+                className="px-4 py-2 rounded-xl border border-charcoal/10 text-xs font-bold uppercase tracking-wider disabled:opacity-40 hover:bg-slate-50 transition-all cursor-pointer select-none"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* --- IMMERSIVE PURE MULTIMEDIA THEATER POP-UP LIGHTBOX --- */}
@@ -274,18 +438,17 @@ export default function GalleryPage() {
                 className="max-w-full max-h-[65vh] rounded-[20px] overflow-hidden flex items-center justify-center shadow-2xl relative"
                 onClick={(e) => e.stopPropagation()}
               >
-                {activeMedia.type === 'photo' ? (
-                  <img 
-                    src={resolveImage(activeMedia.src)} 
-                    alt={activeMedia.title}
+                {activeMedia.type === 'video' ? (
+                  <video
+                    src={resolveImage(activeMedia.src)}
+                    controls
+                    autoPlay
                     className="max-w-full max-h-[65vh] object-contain rounded-[20px]"
                   />
                 ) : (
-                  <video
-                    src={resolveImage(activeMedia.src)}
-                    poster={resolveImage(activeMedia.poster)}
-                    controls
-                    autoPlay
+                  <img 
+                    src={resolveImage(activeMedia.src)} 
+                    alt={activeMedia.title}
                     className="max-w-full max-h-[65vh] object-contain rounded-[20px]"
                   />
                 )}
@@ -301,13 +464,22 @@ export default function GalleryPage() {
               </button>
             </div>
 
+            {/* Title / Description Overlay inside Lightbox */}
+            <div 
+              className="text-center max-w-2xl px-6 py-2 shrink-0 z-10"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-white text-lg font-bold tracking-wide">{activeMedia.title}</h3>
+              <p className="text-white/60 text-xs font-alt uppercase tracking-widest mt-1.5">{activeMedia.categoryName}</p>
+            </div>
+
             {/* Interactive Thumbnail Carousel Strip at the bottom */}
             <div 
               className="w-full flex justify-center py-6 shrink-0 z-10"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex gap-3 overflow-x-auto max-w-2xl px-6 py-3 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent items-center">
-                {filteredMedia.map((item, idx) => {
+                {items.map((item, idx) => {
                   const isActive = idx === lightboxIndex;
                   return (
                     <button
@@ -319,10 +491,13 @@ export default function GalleryPage() {
                           : 'border-white/10 hover:border-white/50 hover:scale-105'
                       }`}
                     >
-                      {item.type === 'photo' ? (
-                        <img src={resolveImage(item.src)} className="w-full h-full object-cover" alt="" />
+                      {item.type === 'video' ? (
+                        <div className="w-full h-full relative bg-slate-900 flex items-center justify-center">
+                          <video src={resolveImage(item.src)} className="w-full h-full object-cover" muted />
+                          <HiOutlinePlay className="absolute text-white text-[10px] drop-shadow-sm" />
+                        </div>
                       ) : (
-                        <img src={resolveImage(item.poster)} className="w-full h-full object-cover" alt="" />
+                        <img src={resolveImage(item.src)} className="w-full h-full object-cover" alt="" />
                       )}
                     </button>
                   );

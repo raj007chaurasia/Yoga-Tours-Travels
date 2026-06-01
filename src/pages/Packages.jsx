@@ -1,20 +1,37 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HiOutlineClock, HiOutlineLocationMarker, HiOutlineSearch, HiStar, HiCheck, HiX } from 'react-icons/hi';
 import { GiLotus } from 'react-icons/gi';
 import { useAppContext } from '../context/AppContext';
 
 
+import { useDebounce } from '../hooks/useDebounce';
+
 const smooth = { type: 'spring', stiffness: 90, damping: 20 };
 
 export default function PackagesPage() {
   const navigate = useNavigate();
-  const { packages, resolveImage } = useAppContext();
+  const {
+    packages,
+    packageLoading,
+    packagePagination,
+    destinations,
+    resolveImage,
+    fetchPackages,
+    fetchDestinations
+  } = useAppContext();
+
+  // Read destination filter from URL query param (e.g. /packages?destination=3)
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Search & Filter States
   const [search, setSearch] = useState('');
-  const [selectedDest, setSelectedDest] = useState('All');
+  const debouncedSearch = useDebounce(search, 500);
+  const [selectedDest, setSelectedDest] = useState(() => {
+    const destFromUrl = searchParams.get('destination');
+    return destFromUrl ? destFromUrl : 'All';
+  });
   const [sortBy, setSortBy] = useState('featured');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
@@ -32,18 +49,34 @@ export default function PackagesPage() {
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef(null);
 
-  // Dynamic unique list of destinations derived from data (scales to 100+ destinations flawlessly)
+  useEffect(() => {
+    fetchDestinations({ page: 1, limit: 50 });
+  }, []);
+
+  useEffect(() => {
+    fetchPackages({
+      page: currentPage,
+      limit: packagesPerPage,
+      search: debouncedSearch,
+      destinationId: selectedDest === 'All' ? '' : selectedDest,
+    });
+  }, [currentPage, debouncedSearch, selectedDest]);
+
+  // Dynamic unique list of destinations comes from backend destinations API.
   const uniqueDestinations = useMemo(() => {
-    const dests = new Set(packages.map((pkg) => pkg.destination));
-    return ['All', ...Array.from(dests)];
-  }, [packages]);
+    return [
+      { id: 'All', name: 'All' },
+      ...destinations.map((dest) => ({ id: String(dest.id), name: dest.name })),
+    ];
+  }, [destinations]);
 
   // Filtered unique destinations based on search inside the combobox
   const filteredUniqueDests = useMemo(() => {
     return uniqueDestinations.filter((dest) =>
-      dest.toLowerCase().includes(destSearchQuery.toLowerCase())
+      dest.name.toLowerCase().includes(destSearchQuery.toLowerCase())
     );
   }, [uniqueDestinations, destSearchQuery]);
+  const selectedDestinationName = uniqueDestinations.find((dest) => dest.id === selectedDest)?.name || 'All Destinations';
 
   // Click outside detection for dropdowns
   useEffect(() => {
@@ -75,40 +108,22 @@ export default function PackagesPage() {
   // Reset pagination to first page whenever search, destination filter, or sort order changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedDest, sortBy]);
+  }, [debouncedSearch, selectedDest, sortBy]);
 
-  // Filtered & Sorted Packages Memo
-  const processedPackages = useMemo(() => {
-    let result = [...packages];
-
-    // Search filter
-    if (search.trim()) {
-      const query = search.toLowerCase();
-      result = result.filter(
-        (pkg) =>
-          pkg.title.toLowerCase().includes(query) ||
-          pkg.destination.toLowerCase().includes(query) ||
-          pkg.desc.toLowerCase().includes(query)
-      );
+  // Keep URL query param in sync with selected destination
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams);
+    if (selectedDest && selectedDest !== 'All') {
+      params.set('destination', selectedDest);
+    } else {
+      params.delete('destination');
     }
+    setSearchParams(params, { replace: true });
+  }, [selectedDest]);
 
-    // Destination filter
-    if (selectedDest !== 'All') {
-      result = result.filter((pkg) => pkg.destination === selectedDest);
-    }
-    return result;
-  }, [search, selectedDest, sortBy]);
-
-  // Paginated Packages Memo (Exactly 10 packages per page)
-  const paginatedPackages = useMemo(() => {
-    const startIndex = (currentPage - 1) * packagesPerPage;
-    return processedPackages.slice(startIndex, startIndex + packagesPerPage);
-  }, [processedPackages, currentPage, packagesPerPage]);
-
-  // Calculate Total Pages dynamically
-  const totalPages = useMemo(() => {
-    return Math.ceil(processedPackages.length / packagesPerPage);
-  }, [processedPackages, packagesPerPage]);
+  const processedPackages = packages;
+  const paginatedPackages = packages;
+  const totalPages = packagePagination.totalPages || 1;
 
   // Page switcher with seamless smooth scroll
   const handlePageChange = (pageNumber) => {
@@ -122,6 +137,7 @@ export default function PackagesPage() {
     setSearch('');
     setSelectedDest('All');
     setSortBy('featured');
+    setSearchParams({}, { replace: true });
   };
 
   return (
@@ -207,7 +223,7 @@ export default function PackagesPage() {
                 ) : (
                   <span className="flex items-center gap-1.5 text-charcoal font-bold">
                     <HiOutlineLocationMarker className="text-primary shrink-0 text-sm" /> 
-                    {selectedDest}
+                    {selectedDestinationName}
                   </span>
                 )}
               </span>
@@ -251,21 +267,21 @@ export default function PackagesPage() {
                     ) : (
                       filteredUniqueDests.map((dest) => (
                         <button
-                          key={dest}
+                          key={dest.id}
                           onClick={() => {
-                            setSelectedDest(dest);
+                            setSelectedDest(dest.id);
                             setIsDestDropdownOpen(false);
                           }}
                           className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-between ${
-                            selectedDest === dest
+                            selectedDest === dest.id
                               ? 'bg-primary text-white'
                               : 'text-charcoal hover:bg-cream/70'
                           }`}
                         >
                           <span className="truncate flex items-center gap-1">
-                            {dest === 'All' ? 'All Destinations' : <><HiOutlineLocationMarker className="shrink-0" /> {dest}</>}
+                            {dest.id === 'All' ? 'All Destinations' : <><HiOutlineLocationMarker className="shrink-0" /> {dest.name}</>}
                           </span>
-                          {selectedDest === dest && <HiCheck className="text-sm shrink-0" />}
+                          {selectedDest === dest.id && <HiCheck className="text-sm shrink-0" />}
                         </button>
                       ))
                     )}
@@ -280,7 +296,7 @@ export default function PackagesPage() {
 
       {/* --- RESULTS SUMMARY STRIP --- */}
       <section ref={packagesSectionRef} className="max-w-7xl mx-auto px-6 mb-4 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-charcoal/40 scroll-mt-24">
-        <span>{processedPackages.length} wellness packages available</span>
+        <span>{packagePagination.total} wellness packages available</span>
         {(search || selectedDest !== 'All') && (
           <button
             onClick={handleResetFilters}
@@ -294,7 +310,21 @@ export default function PackagesPage() {
       {/* --- FULL WIDTH RETREATS GRID (3-COLUMNS LUXURY GRID) --- */}
       <main className="max-w-7xl mx-auto px-6">
         <AnimatePresence>
-          {processedPackages.length === 0 ? (
+          {packageLoading ? (
+            <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-9">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="bg-white rounded-[2.5rem] overflow-hidden border border-charcoal/4 shadow-sm animate-pulse">
+                  <div className="aspect-16/10 bg-slate-100" />
+                  <div className="p-6 space-y-4">
+                    <div className="h-3 bg-slate-100 rounded w-1/3" />
+                    <div className="h-5 bg-slate-100 rounded w-2/3" />
+                    <div className="h-3 bg-slate-100 rounded" />
+                    <div className="h-20 bg-slate-100 rounded-2xl" />
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          ) : processedPackages.length === 0 ? (
             // Centered empty state
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}

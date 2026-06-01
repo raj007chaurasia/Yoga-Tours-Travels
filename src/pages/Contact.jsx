@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { HiOutlineMail, HiOutlinePhone, HiOutlineLocationMarker } from 'react-icons/hi';
 import { GiLotusFlower } from 'react-icons/gi';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -6,6 +6,7 @@ import { useAppContext } from '../context/AppContext';
 
 export default function ContactPage() {
   const { addContactMessage, footer } = useAppContext();
+  const isSubmittingRef = useRef(false);
   
   // Form state
   const [name, setName] = useState('');
@@ -13,35 +14,89 @@ export default function ContactPage() {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   
-  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [toast, setToast] = useState({ show: false, message: '' });
 
-  const handleSubmit = (e) => {
+  const showToast = (msg) => {
+    setToast({ show: true, message: msg });
+    setTimeout(() => {
+      setToast({ show: false, message: '' });
+    }, 4500);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !phone.trim() || !message.trim()) {
+    if (isSubmittingRef.current) return;
+    
+    const nameTrimmed = name.trim();
+    const emailTrimmed = email.trim();
+    const phoneTrimmed = phone.trim();
+    const messageTrimmed = message.trim();
+
+    if (!nameTrimmed || !emailTrimmed || !phoneTrimmed || !messageTrimmed) {
       setError('Please fill in all the enquiry fields.');
       return;
     }
-    
-    // Add enquiry to global store
-    addContactMessage({
-      name,
-      email,
-      phone,
-      message
-    });
 
-    // Reset and notify
-    setError('');
-    setName('');
-    setEmail('');
-    setPhone('');
-    setMessage('');
-    setSubmitted(true);
+    // Name validation: 2-120 chars, letters/spaces only (no numbers, emojis, symbols)
+    if (nameTrimmed.length < 2 || nameTrimmed.length > 120) {
+      setError('Name must be between 2 and 120 characters.');
+      return;
+    }
+    if (!/^[a-zA-Z\s]+$/.test(nameTrimmed)) {
+      setError('Name can only contain letters and spaces (no numbers, emojis, or symbols).');
+      return;
+    }
+
+    // Email validation: strict pattern
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(emailTrimmed) || emailTrimmed.includes('..')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    // Phone validation: 10-15 digits only
+    if (!/^\d+$/.test(phoneTrimmed)) {
+      setError('Phone number must contain only digits (numbers).');
+      return;
+    }
+    if (phoneTrimmed.length < 10 || phoneTrimmed.length > 15) {
+      setError('Phone number must be between 10 and 15 digits.');
+      return;
+    }
+
+    // Message validation: 5-1000 chars
+    if (messageTrimmed.length < 5 || messageTrimmed.length > 1000) {
+      setError('Message must be between 5 and 1000 characters.');
+      return;
+    }
     
-    setTimeout(() => {
-      setSubmitted(false);
-    }, 6000);
+    setError('');
+    setLoading(true);
+    isSubmittingRef.current = true;
+    
+    try {
+      // Add enquiry to global store
+      await addContactMessage({
+        name: nameTrimmed,
+        email: emailTrimmed,
+        phone: phoneTrimmed,
+        message: messageTrimmed
+      });
+
+      // Reset and notify via toaster
+      setName('');
+      setEmail('');
+      setPhone('');
+      setMessage('');
+      showToast('Enquiry sent successfully.');
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+      isSubmittingRef.current = false;
+    }
   };
 
   return (
@@ -94,17 +149,6 @@ export default function ContactPage() {
               </p>
               
               <AnimatePresence>
-                {submitted && (
-                  <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-2 overflow-hidden"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
-                    Thank you! Your enquiry has been received successfully and logged in our admin inbox.
-                  </motion.div>
-                )}
                 {error && (
                   <motion.div 
                     initial={{ opacity: 0, height: 0 }}
@@ -126,9 +170,17 @@ export default function ContactPage() {
                     type="text" required
                     placeholder="Enter your name"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm" 
+                    disabled={loading}
+                    minLength={2}
+                    maxLength={120}
+                    onChange={(e) => {
+                      // Prevent digits, emojis, symbols instantly
+                      const clean = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      setName(clean);
+                    }}
+                    className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm disabled:opacity-60 disabled:cursor-not-allowed" 
                   />
+                  <span className="text-[9px] text-charcoal/70 font-medium mt-1.5 block">Only letters and spaces allowed • 2–120 characters</span>
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -140,9 +192,14 @@ export default function ContactPage() {
                       type="email" required
                       placeholder="Enter your email address"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm" 
+                      disabled={loading}
+                      onChange={(e) => {
+                        // Prevent spaces
+                        setEmail(e.target.value.replace(/\s/g, ''));
+                      }}
+                      className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm disabled:opacity-60 disabled:cursor-not-allowed" 
                     />
+                    <span className="text-[9px] text-charcoal/70 font-medium mt-1.5 block">Enter a valid email address</span>
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-charcoal/50 uppercase tracking-widest mb-2 font-alt">
@@ -152,9 +209,16 @@ export default function ContactPage() {
                       type="tel" required
                       placeholder="Enter your phone number"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm" 
+                      disabled={loading}
+                      minLength={10}
+                      maxLength={15}
+                      onChange={(e) => {
+                        // Prevent any non-digit instantly
+                        setPhone(e.target.value.replace(/\D/g, ''));
+                      }}
+                      className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm disabled:opacity-60 disabled:cursor-not-allowed" 
                     />
+                    <span className="text-[9px] text-charcoal/70 font-medium mt-1.5 block">Only numbers allowed • 10–15 digits</span>
                   </div>
                 </div>
                 
@@ -166,18 +230,31 @@ export default function ContactPage() {
                     rows="5" required
                     placeholder="Enter your message"
                     value={message}
+                    disabled={loading}
+                    minLength={5}
+                    maxLength={1000}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm resize-none"
+                    className="w-full bg-[#FAF9F6] border border-charcoal/10 rounded-xl px-4 py-3.5 focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-300 font-medium placeholder-charcoal/25 text-sm resize-none disabled:opacity-60 disabled:cursor-not-allowed"
                   ></textarea>
+                  <span className="text-[9px] text-charcoal/70 font-medium mt-1.5 block">5–1000 characters • {message.trim().length}/1000</span>
                 </div>
                 
                 <motion.button 
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.99 }}
+                  whileHover={loading ? {} : { scale: 1.01 }}
+                  whileTap={loading ? {} : { scale: 0.99 }}
                   type="submit"
-                  className="w-full bg-linear-to-r from-accent to-accent-dark hover:from-accent-light hover:to-accent text-white font-bold text-xs uppercase tracking-widest py-4.5 rounded-xl shadow-lg shadow-accent/10 hover:shadow-accent/20 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2"
+                  disabled={loading}
+                  className={`w-full bg-linear-to-r from-accent to-accent-dark hover:from-accent-light hover:to-accent text-white font-bold text-xs uppercase tracking-widest py-4.5 rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2 ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:shadow-accent/20 shadow-accent/10'}`}
                 >
-                  Send Enquiry
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Sending...
+                    </>
+                  ) : 'Send Enquiry'}
                 </motion.button>
               </form>
             </div>
@@ -282,6 +359,27 @@ export default function ContactPage() {
         </motion.div>
 
       </section>
+
+      {/* Floating Premium Toast Notification */}
+      <AnimatePresence>
+        {toast.show && (
+          <motion.div
+            initial={{ opacity: 0, y: -50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+            className="fixed top-6 right-6 z-50 bg-[#1A1A2E] text-white border border-white/10 px-6 py-4.5 rounded-2xl shadow-xl flex items-center gap-3.5 min-w-[320px]"
+          >
+            <div className="w-8 h-8 rounded-xl bg-accent/20 border border-accent/30 text-accent flex items-center justify-center shrink-0">
+              <GiLotusFlower className="text-base animate-pulse" />
+            </div>
+            <div className="flex-1">
+              <span className="block text-[9px] font-bold text-accent uppercase tracking-wider font-alt">Message Status</span>
+              <p className="text-white text-xs font-semibold mt-0.5">{toast.message}</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     
     </div>
   );

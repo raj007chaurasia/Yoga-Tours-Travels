@@ -18,7 +18,7 @@ function Home() {
       <Amenities />
       {/* <Gallery /> */}
       <Testimonials />
-      <SpecialOffers />
+      {/* <SpecialOffers /> */}
       <BlogSection />
       <CTASection />
     </>

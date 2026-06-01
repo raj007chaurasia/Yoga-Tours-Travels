@@ -39,14 +39,12 @@ const fadeUp = {
 export default function PackageDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { packages, resolveImage } = useAppContext();
+  const { packages, packageLoading, resolveImage, resolveMedia, fetchPackage, bookRetreat } = useAppContext();
 
   // Media states
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
-
-  const retreatVideoUrl = retreatVideo;
 
   // Custom Video Player States & Refs
   const videoRef = useRef(null);
@@ -308,8 +306,20 @@ export default function PackageDetails() {
     return packages.find((p) => p.id === parseInt(id));
   }, [packages, id]);
 
-  // Gallery dynamic selector
+  useEffect(() => {
+    fetchPackage(id).catch(() => {
+      // Existing not-found UI handles unavailable packages.
+    });
+  }, [id]);
+
+  const retreatVideoUrl = pkg?.videoUrl ? resolveMedia(pkg.videoUrl) : retreatVideo;
+
+  // Gallery dynamic selector — use admin-uploaded images or fallback to destination-based defaults
   const galleryImages = useMemo(() => {
+    if (pkg?.galleryImages && pkg.galleryImages.length > 0) {
+      return pkg.galleryImages;
+    }
+    // Fallback: destination-based defaults using imported assets
     if (!pkg) return [galleryInterior, gallerySpa, galleryPool];
     const dest = pkg.destination.toLowerCase();
     if (dest.includes('bali')) {
@@ -365,14 +375,10 @@ export default function PackageDetails() {
     setExpandedDays(newExpanded);
   };
 
-  // Exclusions (dynamic for realistic detailed page)
-  const exclusionsData = [
-    'International & domestic flight ticket fares',
-    'Personal shopping, souvenirs & laundry expenses',
-    'Optional localized sightseeing or adventure tour add-ons',
-    'Customized private wellness consultancy sessions',
-    'Traditional tips and gratuities for driver & local assistants'
-  ];
+  // Exclusions — use admin-entered data directly
+  const exclusionsData = useMemo(() => {
+    return pkg?.exclusions || [];
+  }, [pkg]);
 
   // Booking Form State
   const [bookingForm, setBookingForm] = useState({
@@ -382,6 +388,7 @@ export default function PackageDetails() {
     date: '',
     guests: 1
   });
+  const [isCustomGuests, setIsCustomGuests] = useState(false);
   const [formErrors, setFormErrors] = useState({});
 
   // Payment Gateway Modal State
@@ -395,6 +402,7 @@ export default function PackageDetails() {
   const [cardErrors, setCardErrors] = useState({});
   const [cardFocusedField, setCardFocusedField] = useState(''); // front or back view triggers
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const isProcessingPaymentRef = useRef(false);
   const [paymentProgress, setPaymentProgress] = useState(0);
 
   // Success Modal State
@@ -418,14 +426,34 @@ export default function PackageDetails() {
   const handleStartBooking = (e) => {
     e.preventDefault();
     const errors = {};
-    if (!bookingForm.name.trim()) errors.name = 'Full name is required';
-    if (!bookingForm.email.trim()) errors.email = 'Email address is required';
-    else if (!/\S+@\S+\.\S+/.test(bookingForm.email)) errors.email = 'Invalid email address';
+    if (!bookingForm.name.trim()) {
+      errors.name = 'Full name is required';
+    } else if (!/^[a-zA-Z\s]+$/.test(bookingForm.name)) {
+      errors.name = 'Full name can only contain letters and spaces';
+    }
+
+    if (!bookingForm.email.trim()) {
+      errors.email = 'Email address is required';
+    } else if (!/\S+@\S+\.\S+/.test(bookingForm.email)) {
+      errors.email = 'Invalid email address';
+    }
     
-    if (!bookingForm.phone.trim()) errors.phone = 'Phone number is required';
-    else if (bookingForm.phone.replace(/\D/g, '').length < 10) errors.phone = 'Invalid phone number (minimum 10 digits)';
+    if (!bookingForm.phone.trim()) {
+      errors.phone = 'Phone number is required';
+    } else if (!/^\+?\d{10,15}$/.test(bookingForm.phone)) {
+      errors.phone = 'Please enter a valid phone number (10 to 15 digits)';
+    }
     
-    if (!bookingForm.date) errors.date = 'Preferred retreat start date is required';
+    if (!bookingForm.date) {
+      errors.date = 'Preferred retreat start date is required';
+    } else {
+      const selectedDate = new Date(bookingForm.date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        errors.date = 'Date cannot be in the past';
+      }
+    }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -466,6 +494,8 @@ export default function PackageDetails() {
   // Process Mock Payment
   const handleCompletePayment = (e) => {
     e.preventDefault();
+    if (isProcessingPaymentRef.current) return;
+    
     const errors = {};
     const cleanCardNum = cardDetails.number.replace(/\s/g, '');
     
@@ -492,32 +522,55 @@ export default function PackageDetails() {
     }
 
     setCardErrors({});
+    isProcessingPaymentRef.current = true;
     setIsProcessingPayment(true);
     setPaymentProgress(0);
 
-    // Simulate progress bar loading (100% processing)
+    let progressVal = 0;
     const interval = setInterval(() => {
-      setPaymentProgress((oldProgress) => {
-        if (oldProgress >= 100) {
-          clearInterval(interval);
-          setTimeout(() => {
-            setIsProcessingPayment(false);
-            setShowPaymentGateway(false);
-            // Generate random transaction ID
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-            let transId = 'YT-';
-            for (let i = 0; i < 4; i++) transId += chars.charAt(Math.floor(Math.random() * chars.length));
-            transId += '-';
-            for (let i = 0; i < 4; i++) transId += chars.charAt(Math.floor(Math.random() * chars.length));
-            setTransactionId(transId);
-            setShowSuccessPopup(true);
-          }, 300);
-          return 100;
-        }
-        return oldProgress + 20;
-      });
-    }, 300);
+      progressVal += 20;
+      setPaymentProgress(progressVal);
+      if (progressVal >= 100) {
+        clearInterval(interval);
+        
+        // Submit actual booking to backend via AppContext
+        const bookingPayload = {
+          packageId: pkg.id,
+          name: bookingForm.name,
+          email: bookingForm.email,
+          phone: bookingForm.phone,
+          bookingDate: bookingForm.date,
+          guests: bookingForm.guests
+        };
+
+        bookRetreat(bookingPayload).then((data) => {
+          setIsProcessingPayment(false);
+          isProcessingPaymentRef.current = false;
+          setShowPaymentGateway(false);
+          setTransactionId(`YT-BOOK-${data.id}-${Math.floor(1000 + Math.random() * 9000)}`);
+          setShowSuccessPopup(true);
+        }).catch((err) => {
+          setIsProcessingPayment(false);
+          isProcessingPaymentRef.current = false;
+          setCardErrors({ generic: err.message || "Failed to process booking. Please try again." });
+        });
+      }
+    }, 200);
   };
+
+  if (!pkg && packageLoading) {
+    return (
+      <div className="bg-cream min-h-screen pt-32 pb-16 flex items-center justify-center relative">
+        <div className="noise-overlay" />
+        <div className="max-w-md w-full mx-6 bg-white border border-charcoal/5 rounded-[2.5rem] p-10 shadow-lg animate-pulse space-y-5">
+          <div className="h-12 w-12 rounded-full bg-slate-100 mx-auto" />
+          <div className="h-6 bg-slate-100 rounded w-2/3 mx-auto" />
+          <div className="h-3 bg-slate-100 rounded" />
+          <div className="h-3 bg-slate-100 rounded w-4/5 mx-auto" />
+        </div>
+      </div>
+    );
+  }
 
   if (!pkg) {
     return (
@@ -649,7 +702,7 @@ export default function PackageDetails() {
                 </h3>
               </div>
               <p className="text-charcoal-light text-xs sm:text-sm leading-relaxed font-medium">
-                Sip a virtual cup of herbal tea and take a cinematic drone tour of our premium boutique stay, serene nature deck, and mineral wellness facilities.
+                {pkg?.videoDesc || pkg?.video_desc || "Sip a virtual cup of herbal tea and take a cinematic drone tour of our premium boutique stay, serene nature deck, and mineral wellness facilities."}
               </p>
 
               {/* Cinematic Video Player Container */}
@@ -728,9 +781,9 @@ export default function PackageDetails() {
                               }
                             }, 50);
                           }}
-                          className="w-20 h-20 rounded-full bg-white/10 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-lg hover:bg-white hover:text-charcoal hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+                          className="w-12 h-12 sm:w-20 sm:h-20 rounded-full bg-white/10 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-lg hover:bg-white hover:text-charcoal hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
                         >
-                          <svg className="w-8 h-8 fill-current translate-x-0.5" viewBox="0 0 24 24">
+                          <svg className="w-5 h-5 sm:w-8 sm:h-8 fill-current translate-x-0.5" viewBox="0 0 24 24">
                             <path d="M8 5v14l11-7z" />
                           </svg>
                         </button>
@@ -939,7 +992,7 @@ export default function PackageDetails() {
                       className="relative aspect-square rounded-2xl overflow-hidden cursor-pointer border border-charcoal/4 group shadow-sm bg-cream"
                     >
                       <img 
-                        src={imgUrl} 
+                        src={resolveImage(imgUrl)} 
                         alt={`Sanctuary visual ${idx + 1}`} 
                         className="w-full h-full object-cover transition-transform duration-1200 group-hover:scale-105"
                       />
@@ -975,7 +1028,7 @@ export default function PackageDetails() {
               </div>
 
               {/* Timeline Items */}
-              <div className="relative border-l border-primary/10 ml-4 pl-6 sm:pl-8 space-y-6 pb-2">
+              <div className="relative border-l border-primary/10 ml-2.5 pl-5 sm:pl-8 space-y-6 pb-2">
                 {pkg.itinerary.map((it) => {
                   const isExpanded = !!expandedDays[it.day];
                   return (
@@ -983,7 +1036,7 @@ export default function PackageDetails() {
                       {/* Chronological bullet circle indicator */}
                       <button
                         onClick={() => toggleDay(it.day)}
-                        className={`absolute -left-[38px] sm:-left-[46px] top-1.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 transition-all duration-200 z-10 cursor-pointer shadow-sm ${
+                        className={`absolute -left-[32px] sm:-left-[44px] top-1.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 transition-all duration-200 z-10 cursor-pointer shadow-sm ${
                           isExpanded 
                             ? 'bg-accent text-white border-accent scale-110 shadow-accent/20' 
                             : 'bg-white text-charcoal border-charcoal/10 hover:border-accent hover:text-accent'
@@ -992,16 +1045,20 @@ export default function PackageDetails() {
                         {it.day}
                       </button>
 
-                      <div className="bg-cream/35 border border-charcoal/1 rounded-2xl p-4 transition-all duration-200 hover:shadow-md">
-                        <div 
-                          className="flex items-center justify-between gap-4 cursor-pointer select-none"
-                          onClick={() => toggleDay(it.day)}
-                        >
-                          <h4 className="font-heading text-base sm:text-lg font-bold text-charcoal transition-colors duration-200 hover:text-primary">
+                      <div 
+                        onClick={() => toggleDay(it.day)}
+                        className={`border rounded-2xl p-3 sm:p-4 transition-all duration-300 cursor-pointer select-none ${
+                          isExpanded 
+                            ? 'bg-cream/60 border-l-4 border-l-accent border-y-charcoal/10 border-r-charcoal/10 shadow-xs' 
+                            : 'bg-cream/35 border-charcoal/1 hover:bg-cream/55 hover:shadow-xs'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 sm:gap-4">
+                          <h4 className="font-heading text-sm sm:text-lg font-bold text-charcoal transition-colors duration-200 wrap-break-word flex-1 min-w-0">
                             Day {it.day}: {it.title}
                           </h4>
                           <svg 
-                            className={`w-3.5 h-3.5 text-charcoal/30 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                            className={`w-3.5 h-3.5 text-charcoal/30 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-accent' : ''}`}
                             fill="none" 
                             stroke="currentColor" 
                             viewBox="0 0 24 24"
@@ -1018,21 +1075,21 @@ export default function PackageDetails() {
                                 height: 'auto', 
                                 opacity: 1, 
                                 transition: { 
-                                  height: { type: 'spring', stiffness: 450, damping: 35 },
-                                  opacity: { duration: 0.15, ease: 'linear' }
+                                  height: { duration: 0.009, ease: 'easeOut' },
+                                  opacity: { duration: 0.09, ease: 'linear' }
                                 }
                               }}
                               exit={{ 
                                 height: 0, 
                                 opacity: 0, 
                                 transition: { 
-                                  height: { type: 'spring', stiffness: 450, damping: 35 },
-                                  opacity: { duration: 0.1 }
+                                  height: { duration: 0.009, ease: 'easeIn' },
+                                  opacity: { duration: 0.09, ease: 'linear' }
                                 } 
                               }}
                               className="overflow-hidden"
                             >
-                              <p className="text-charcoal-light text-xs sm:text-sm leading-relaxed mt-3 pt-3 border-t border-charcoal/5">
+                              <p className="text-charcoal-light text-xs sm:text-sm leading-relaxed mt-3 pt-3 border-t border-charcoal/5 select-text">
                                 {it.desc}
                               </p>
                             </motion.div>
@@ -1074,24 +1131,26 @@ export default function PackageDetails() {
               </div>
 
               {/* Exclusions Card */}
-              <div className="bg-white rounded-4xl border border-charcoal/5 p-7 shadow-sm transition-all duration-300 hover:shadow-md">
-                <h4 className="font-bold text-xs uppercase text-accent tracking-wider mb-5 flex items-center gap-2.5 font-alt">
-                  <div className="w-6 h-6 rounded-full bg-accent/10 flex items-center justify-center text-accent">
-                    <HiX className="text-[10px]" />
-                  </div>
-                  <span>Journey Exclusions</span>
-                </h4>
-                <ul className="space-y-3.5">
-                  {exclusionsData.map((exc, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-charcoal-light font-semibold leading-snug">
-                      <div className="w-5 h-5 rounded-full bg-accent/10 flex items-center justify-center text-accent shrink-0 mt-0.5">
-                        <HiX className="text-[9px]" />
-                      </div>
-                      <span>{exc}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {exclusionsData.length > 0 && (
+                <div className="bg-white rounded-4xl border border-charcoal/5 p-7 shadow-sm transition-all duration-300 hover:shadow-md">
+                  <h4 className="font-bold text-xs uppercase text-accent tracking-wider mb-5 flex items-center gap-2.5 font-alt">
+                    <div className="w-6 h-6 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                      <HiX className="text-[10px]" />
+                    </div>
+                    <span>Journey Exclusions</span>
+                  </h4>
+                  <ul className="space-y-3.5">
+                    {exclusionsData.map((exc, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-charcoal-light font-semibold leading-snug">
+                        <div className="w-5 h-5 rounded-full bg-accent/10 flex items-center justify-center text-accent shrink-0 mt-0.5">
+                          <HiX className="text-[9px]" />
+                        </div>
+                        <span>{exc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </motion.div>
 
           </section>
@@ -1112,7 +1171,7 @@ export default function PackageDetails() {
                   <span className="text-accent font-alt font-bold text-2xl leading-none">
                     ₹{pkg.price.toLocaleString()}
                   </span>
-                  <span className="text-xs text-charcoal/40 font-bold">/ Seeker</span>
+                  <span className="text-xs text-charcoal/40 font-bold">/ Person</span>
                 </div>
               </div>
 
@@ -1121,14 +1180,15 @@ export default function PackageDetails() {
               <form onSubmit={handleStartBooking} className="space-y-3">
                 {/* Seeker Name */}
                 <div>
-                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal/40 mb-1">
+                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal mb-1">
                     <HiOutlineUser className="text-charcoal/30 text-xs" /> Full Name *
                   </label>
                   <input
                     type="text"
                     placeholder="Enter your name"
                     value={bookingForm.name}
-                    onChange={(e) => setBookingForm(prev => ({ ...prev, name: e.target.value }))}
+                    maxLength={120}
+                    onChange={(e) => setBookingForm(prev => ({ ...prev, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') }))}
                     className={`w-full bg-cream/20 hover:bg-cream/45 border rounded-xl px-4 py-2.5 text-xs focus:ring-1 focus:ring-accent focus:border-accent outline-none font-semibold transition-all duration-300 ${
                       formErrors.name ? 'border-accent ring-1 ring-accent bg-accent/5' : 'border-charcoal/10'
                     }`}
@@ -1140,14 +1200,15 @@ export default function PackageDetails() {
 
                 {/* Seeker Email */}
                 <div>
-                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal/40 mb-1">
+                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal  mb-1">
                     <HiOutlineMail className="text-charcoal/30 text-xs" /> Email Address *
                   </label>
                   <input
                     type="email"
                     placeholder="Enter your email"
                     value={bookingForm.email}
-                    onChange={(e) => setBookingForm(prev => ({ ...prev, email: e.target.value }))}
+                    maxLength={254}
+                    onChange={(e) => setBookingForm(prev => ({ ...prev, email: e.target.value.replace(/\s/g, '') }))}
                     className={`w-full bg-cream/20 hover:bg-cream/45 border rounded-xl px-4 py-2.5 text-xs focus:ring-1 focus:ring-accent focus:border-accent outline-none font-semibold transition-all duration-300 ${
                       formErrors.email ? 'border-accent ring-1 ring-accent bg-accent/5' : 'border-charcoal/10'
                     }`}
@@ -1159,14 +1220,15 @@ export default function PackageDetails() {
 
                 {/* Seeker Phone */}
                 <div>
-                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal/40 mb-1">
+                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal mb-1">
                     <HiOutlinePhone className="text-charcoal/30 text-xs" /> Phone Number *
                   </label>
                   <input
                     type="tel"
                     placeholder="Enter your phone number"
                     value={bookingForm.phone}
-                    onChange={(e) => setBookingForm(prev => ({ ...prev, phone: e.target.value }))}
+                    maxLength={15}
+                    onChange={(e) => setBookingForm(prev => ({ ...prev, phone: e.target.value.replace(/[^\d+]/g, '') }))}
                     className={`w-full bg-cream/20 hover:bg-cream/45 border rounded-xl px-4 py-2.5 text-xs focus:ring-1 focus:ring-accent focus:border-accent outline-none font-semibold transition-all duration-300 ${
                       formErrors.phone ? 'border-accent ring-1 ring-accent bg-accent/5' : 'border-charcoal/10'
                     }`}
@@ -1179,11 +1241,12 @@ export default function PackageDetails() {
                 <div className="grid grid-cols-2 gap-3">
                   {/* Seeker Preferred Date */}
                   <div>
-                    <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal/40 mb-1">
+                    <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-charcoal mb-1">
                       <HiOutlineCalendar className="text-charcoal/30 text-xs" /> Start Date *
                     </label>
                     <input
                       type="date"
+                      min={new Date().toISOString().split('T')[0]}
                       value={bookingForm.date}
                       onChange={(e) => setBookingForm(prev => ({ ...prev, date: e.target.value }))}
                       className={`w-full bg-cream/20 hover:bg-cream/45 border rounded-xl px-3 py-2 text-[11px] focus:ring-1 focus:ring-accent focus:border-accent outline-none font-semibold text-charcoal transition-all duration-300 ${
@@ -1197,74 +1260,128 @@ export default function PackageDetails() {
 
                   {/* Seeker Count Custom Dropdown */}
                   <div className="relative" ref={guestsDropdownRef}>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-charcoal/40 mb-1">
-                      Seekers
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsGuestsDropdownOpen(!isGuestsDropdownOpen)}
-                      className="w-full bg-cream/35 hover:bg-cream/45 border border-charcoal/10 rounded-xl px-3 py-2 text-xs outline-none font-semibold text-charcoal flex items-center justify-between transition-all duration-200 cursor-pointer h-[34px]"
-                    >
-                      <span>
-                        {bookingForm.guests} {bookingForm.guests === 1 ? 'Seeker' : 'Seekers'}
-                      </span>
-                      <svg 
-                        className={`w-3.5 h-3.5 text-charcoal/40 transition-transform duration-200 ${isGuestsDropdownOpen ? 'rotate-180' : ''}`}
-                        fill="none" 
-                        stroke="currentColor" 
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-
-                    <AnimatePresence>
-                      {isGuestsDropdownOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                          transition={{ duration: 0.15, ease: 'easeOut' }}
-                          className="absolute right-0 left-0 mt-1.5 bg-white border border-charcoal/10 rounded-2xl shadow-xl z-30 max-h-56 overflow-y-auto overflow-x-hidden pr-0.5 scrollbar-thin py-1.5"
+                    {isCustomGuests ? (
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-charcoal mb-1">
+                          Persons
+                        </label>
+                        <div className="flex gap-2 items-center">
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            placeholder="Count"
+                            value={bookingForm.guests}
+                            onChange={(e) => {
+                              let val = parseInt(e.target.value);
+                              if (isNaN(val)) val = '';
+                              setBookingForm(prev => ({ ...prev, guests: val }));
+                            }}
+                            onBlur={(e) => {
+                              let val = parseInt(e.target.value);
+                              if (isNaN(val) || val < 1) val = 1;
+                              if (val > 100) val = 100;
+                              setBookingForm(prev => ({ ...prev, guests: val }));
+                            }}
+                            className="w-full bg-cream/35 hover:bg-cream/45 border border-charcoal/10 rounded-xl px-3 py-1.5 text-xs outline-none font-semibold text-charcoal focus:ring-1 focus:ring-accent focus:border-accent transition-all duration-200 h-[34px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCustomGuests(false);
+                              setBookingForm(prev => ({ ...prev, guests: 1 }));
+                            }}
+                            className="text-[10px] font-bold text-accent hover:text-accent-dark uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
+                            title="Choose from list"
+                          >
+                            Use List
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-charcoal mb-1">
+                          Persons
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setIsGuestsDropdownOpen(!isGuestsDropdownOpen)}
+                          className="w-full bg-cream/35 hover:bg-cream/45 border border-charcoal rounded-xl px-3 py-2 text-xs outline-none font-semibold text-charcoal flex items-center justify-between transition-all duration-200 cursor-pointer h-[34px]"
                         >
-                          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
-                            const isSelected = bookingForm.guests === n;
-                            return (
+                          <span>
+                            {bookingForm.guests} {bookingForm.guests === 1 ? 'Person' : 'Persons'}
+                          </span>
+                          <svg 
+                            className={`w-3.5 h-3.5 text-charcoal/40 transition-transform duration-200 ${isGuestsDropdownOpen ? 'rotate-180' : ''}`}
+                            fill="none" 
+                            stroke="currentColor" 
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+
+                        <AnimatePresence>
+                          {isGuestsDropdownOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                              transition={{ duration: 0.15, ease: 'easeOut' }}
+                              className="absolute right-0 left-0 mt-1.5 bg-white border border-charcoal/10 rounded-2xl shadow-xl z-30 max-h-56 overflow-y-auto overflow-x-hidden pr-0.5 scrollbar-thin py-1.5"
+                            >
+                              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+                                const isSelected = bookingForm.guests === n;
+                                return (
+                                  <button
+                                    key={n}
+                                    type="button"
+                                    onClick={() => {
+                                      setBookingForm(prev => ({ ...prev, guests: n }));
+                                      setIsGuestsDropdownOpen(false);
+                                    }}
+                                    className={`w-full text-left px-4 py-2 text-xs font-semibold flex items-center justify-between transition-all duration-150 cursor-pointer ${
+                                      isSelected 
+                                        ? 'bg-primary/5 text-primary' 
+                                        : 'text-charcoal hover:bg-cream/45 hover:text-primary'
+                                    }`}
+                                  >
+                                    <span>{n} {n === 1 ? 'Person' : 'Persons'}</span>
+                                    {isSelected && (
+                                      <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+                                      </svg>
+                                    )}
+                                  </button>
+                                );
+                              })}
                               <button
-                                key={n}
                                 type="button"
                                 onClick={() => {
-                                  setBookingForm(prev => ({ ...prev, guests: n }));
+                                  setIsCustomGuests(true);
                                   setIsGuestsDropdownOpen(false);
+                                  setBookingForm(prev => ({ ...prev, guests: 9 }));
                                 }}
-                                className={`w-full text-left px-4 py-2 text-xs font-semibold flex items-center justify-between transition-all duration-150 cursor-pointer ${
-                                  isSelected 
-                                    ? 'bg-primary/5 text-primary' 
-                                    : 'text-charcoal hover:bg-cream/45 hover:text-primary'
-                                }`}
+                                className="w-full text-left px-4 py-2 text-xs font-semibold text-accent hover:bg-primary/5 hover:text-accent-dark transition-all duration-150 cursor-pointer border-t border-charcoal/5 flex items-center justify-between"
                               >
-                                <span>{n} {n === 1 ? 'Seeker' : 'Seekers'}</span>
-                                {isSelected && (
-                                  <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                                  </svg>
-                                )}
+                                <span>Custom Persons...</span>
+                                <span className="text-[10px] opacity-60 font-normal">1 to 100</span>
                               </button>
-                            );
-                          })}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 {/* Dynamic Price Calculation */}
                 <div className="bg-cream/45 rounded-2xl p-3.5 border border-charcoal/10 mt-4 space-y-1.5">
-                  <div className="flex justify-between text-xs font-bold text-charcoal/45">
+                  <div className="flex justify-between text-xs font-bold text-charcoal">
                     <span>Retreat Seat Price</span>
                     <span>₹{pkg.price.toLocaleString()} x {bookingForm.guests}</span>
                   </div>
-                  <div className="flex justify-between text-xs font-bold text-charcoal/45">
+                  <div className="flex justify-between text-xs font-bold text-charcoal">
                     <span>Luxury Local Taxes</span>
                     <span className="text-sage">INCLUDED</span>
                   </div>
@@ -1406,6 +1523,12 @@ export default function PackageDetails() {
 
               {/* CARD DETAILS FORM */}
               <form onSubmit={handleCompletePayment} className="w-full space-y-4">
+                
+                {cardErrors.generic && (
+                  <div className="w-full bg-red-50 border border-red-100 text-accent font-bold text-[10px] rounded-xl px-4 py-2.5 uppercase tracking-wider mb-2">
+                    {cardErrors.generic}
+                  </div>
+                )}
                 
                 {/* Credit Card Number */}
                 <div>
@@ -1600,7 +1723,7 @@ export default function PackageDetails() {
                   </div>
                   <div className="flex justify-between font-semibold text-charcoal/50">
                     <span>Traveler Count:</span>
-                    <span className="text-charcoal font-bold">{bookingForm.guests} {bookingForm.guests === 1 ? 'Seeker' : 'Seekers'}</span>
+                    <span className="text-charcoal font-bold">{bookingForm.guests} {bookingForm.guests === 1 ? 'Person' : 'Persons'}</span>
                   </div>
                   <div className="border-t border-charcoal/5 pt-3 flex justify-between items-baseline mt-3">
                     <span className="text-charcoal font-bold">Total Fare Charged:</span>
@@ -1675,7 +1798,7 @@ export default function PackageDetails() {
               onClick={(e) => e.stopPropagation()}
             >
               <img
-                src={galleryImages[lightboxIndex]}
+                src={resolveImage(galleryImages[lightboxIndex])}
                 alt={`Sanctuary Visual zoom ${lightboxIndex + 1}`}
                 className="max-w-full max-h-[70vh] rounded-3xl object-contain shadow-2xl border border-white/10"
               />
