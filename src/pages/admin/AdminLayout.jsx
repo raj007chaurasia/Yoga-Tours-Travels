@@ -168,7 +168,7 @@ export default function AdminLayout() {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
               transition={{ type: 'spring', duration: 0.5 }}
-              className="bg-white border border-charcoal/10 rounded-[2rem] p-8 max-w-md w-full shadow-2xl relative overflow-hidden text-slate-800"
+              className="bg-white border border-charcoal/10 rounded-2rem p-8 max-w-md w-full shadow-2xl relative overflow-hidden text-slate-800"
             >
               <div className="absolute top-0 right-0 w-80 h-80 bg-accent/5 rounded-full blur-[80px] pointer-events-none -z-10" />
               

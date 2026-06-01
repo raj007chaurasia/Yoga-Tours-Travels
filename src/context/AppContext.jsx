@@ -313,7 +313,7 @@ export function AppProvider({ children }) {
     if (!imgSrc) return destBali;
     if (mediaUrls[imgSrc]) return mediaUrls[imgSrc];
     if (imgSrc.startsWith(LOCAL_MEDIA_PREFIX)) return destBali;
-    if (imgSrc.startsWith('/uploads/')) return `${API_BASE_URL}${imgSrc}`;
+    if (imgSrc.startsWith('/uploads/')) return `${API_ORIGIN}${imgSrc}`;
     switch (imgSrc) {
       // Destinationsfallbacks
       case 'destBali': return destBali;
@@ -340,7 +340,7 @@ export function AppProvider({ children }) {
   const resolveMedia = (mediaSrc) => {
     if (!mediaSrc) return '';
     if (mediaUrls[mediaSrc]) return mediaUrls[mediaSrc];
-    if (mediaSrc.startsWith('/uploads/')) return `${API_BASE_URL}${mediaSrc}`;
+    if (mediaSrc.startsWith('/uploads/')) return `${API_ORIGIN}${mediaSrc}`;
     return mediaSrc;
   };
 

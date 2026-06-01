@@ -312,7 +312,7 @@ export default function AdminBookings() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: 'spring', stiffness: 100, damping: 20 }}
-              className="bg-[#FAF9F6] border border-accent/20 rounded-[2rem] shadow-[0_30px_70px_rgba(212,118,78,0.15)] max-w-lg w-full overflow-hidden relative z-10 p-8 space-y-6 text-left"
+              className="bg-[#FAF9F6] border border-accent/20 rounded-2rem shadow-[0_30px_70px_rgba(212,118,78,0.15)] max-w-lg w-full overflow-hidden relative z-10 p-8 space-y-6 text-left"
             >
               {/* Top-Right Close Button */}
               <button
