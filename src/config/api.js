@@ -1,8 +1,10 @@
-// Central API Base URL configuration.
-// Vercel serves the frontend over HTTPS, so the default backend URL must also use HTTPS.
+// Central API Base URL configuration. By default we call the same-origin
+// Vercel proxy to avoid browser SSL errors from the cPanel backend certificate.
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'https://houseofsunyoga.com/api'
+  import.meta.env.VITE_API_BASE_URL || '/api'
 ).replace(/\/$/, '');
 
 // Origin is used for static upload paths like /uploads/image.png.
-export const API_ORIGIN = API_BASE_URL.replace(/\/api$/, '');
+export const API_ORIGIN = (
+  import.meta.env.VITE_API_ORIGIN || API_BASE_URL.replace(/\/api$/, '') || ''
+).replace(/\/$/, '');
